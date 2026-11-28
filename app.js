@@ -1,10 +1,13 @@
 // ==========================================
 // KONFIGURASI SUPABASE (Ganti dengan milik Anda)
 // ==========================================
-const SUPABASE_URL = "https://tdeioedghlydkapxehek.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://tdeioedghlydkapxehek.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRkZWlvZWRnaGx5ZGthcHhlaGVrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODY5NTIsImV4cCI6MjExMTQ2Mjk1Mn0.6dgHAgPMpfi1H9GtMqeh96Nk1Km-9PwyVBRXbHhusTY";
 
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL.trim().replace(/\/rest\/v1\/?$/, "").replace(/\/$/, ""),
+  SUPABASE_ANON_KEY.trim()
+);
 
 // State Aplikasi
 let daftarTransaksi = [];
@@ -33,17 +36,25 @@ const formatUkuranFile = (bytes) => {
 
 function tampilkanToast(pesan, isError = false) {
   const toast = document.getElementById("toast");
-  const icon = toast.querySelector("i");
-  document.getElementById("toast-pesan").textContent = pesan;
+  const pesanEl = document.getElementById("toast-pesan");
+  if (!toast || !pesanEl) return;
+
+  pesanEl.textContent = pesan;
+
+  // Tangani elemen ikon baik sebelum maupun sesudah diubah Lucide menjadi <svg>
+  const ikonEl = toast.querySelector("i, svg");
+  if (ikonEl) {
+    ikonEl.outerHTML = isError
+      ? `<i data-lucide="alert-circle" class="w-4 h-4 text-white shrink-0"></i>`
+      : `<i data-lucide="check-circle-2" class="w-4 h-4 text-sky-400 shrink-0"></i>`;
+  }
 
   if (isError) {
-    toast.classList.replace("bg-slate-900", "bg-rose-700");
-    icon.setAttribute("data-lucide", "alert-circle");
-    icon.className = "w-4 h-4 text-white";
+    toast.classList.remove("bg-slate-900");
+    toast.classList.add("bg-rose-700");
   } else {
-    toast.classList.replace("bg-rose-700", "bg-slate-900");
-    icon.setAttribute("data-lucide", "check-circle-2");
-    icon.className = "w-4 h-4 text-sky-400";
+    toast.classList.remove("bg-rose-700");
+    toast.classList.add("bg-slate-900");
   }
 
   if (window.lucide) lucide.createIcons();
@@ -70,27 +81,30 @@ async function muatDataTransaksi() {
   `;
   if (window.lucide) lucide.createIcons();
 
-  const { data, error } = await supabaseClient
-    .from("transaksi")
-    .select("*")
-    .order("tanggal", { ascending: false })
-    .order("created_at", { ascending: false });
+  try {
+    const { data, error } = await supabaseClient
+      .from("transaksi")
+      .select("*")
+      .order("id", { ascending: false });
 
-  if (error) {
-    console.error("Gagal memuat data:", error);
-    tampilkanToast("Gagal terhubung ke database. Cek URL & API Key.", true);
+    if (error) throw error;
+
+    // Urutkan berdasarkan tanggal terbaru di sisi browser
+    daftarTransaksi = (data || []).sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+    renderDashboard();
+  } catch (err) {
+    console.error("Detail error muat data:", err);
+    tampilkanToast("Gagal memuat data dari database", true);
     tabelBody.innerHTML = `
       <tr>
-        <td colspan="4" class="py-10 px-4 text-center text-rose-600 text-xs font-semibold">
-          Gagal memuat data: ${error.message}
+        <td colspan="4" class="py-10 px-4 text-center text-rose-600 text-xs space-y-1">
+          <p class="font-bold">Gagal memuat data dari Supabase</p>
+          <p class="text-slate-600">Kode: ${err.code || "-"} | Pesan: ${err.message || "Tidak diketahui"}</p>
+          ${err.details ? `<p class="text-slate-500">Detail: ${err.details}</p>` : ""}
         </td>
       </tr>
     `;
-    return;
   }
-
-  daftarTransaksi = data || [];
-  renderDashboard();
 }
 
 function renderDashboard() {
@@ -154,7 +168,6 @@ function renderDashboard() {
       }
     }
 
-    // Tombol hapus muncul hanya jika bukan mode View Only
     const tombolHapus = roleAktif !== "viewer"
       ? `<button type="button" onclick="hapusTransaksi(${item.id})" class="ml-1.5 inline-flex items-center justify-center p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition" title="Hapus transaksi"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`
       : "";
@@ -311,7 +324,6 @@ document.getElementById("form-transaksi").addEventListener("submit", async funct
 
     let notaUrl = null;
 
-    // 1. Jika ada file nota, unggah dulu ke Supabase Storage
     if (fileInputNota.files.length > 0) {
       const file = fileInputNota.files[0];
       const namaBersih = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
@@ -330,7 +342,6 @@ document.getElementById("form-transaksi").addEventListener("submit", async funct
       notaUrl = urlData.publicUrl;
     }
 
-    // 2. Simpan data transaksi ke tabel PostgreSQL
     const { error: insertError } = await supabaseClient
       .from("transaksi")
       .insert([{ tanggal, tipe, nominal, keterangan, nota_url: notaUrl }]);

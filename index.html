@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Kas Jurusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased">
+
+  <!-- Navbar -->
+  <nav class="bg-indigo-700 text-white shadow">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+      <h1 class="text-xl font-bold tracking-wide">Kas TKJ</h1>
+      <span class="text-xs bg-indigo-900 px-3 py-1 rounded-full">Mode: Bendahara (Simulasi)</span>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto px-4 py-8 space-y-8">
+    
+    <!-- Kartu Ringkasan Saldo -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-sm text-slate-500 font-medium">Total Saldo Kas</p>
+        <p id="total-saldo" class="text-2xl font-bold text-indigo-700 mt-1">Rp 0</p>
+      </div>
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-sm text-slate-500 font-medium">Total Pemasukan</p>
+        <p id="total-masuk" class="text-2xl font-bold text-emerald-600 mt-1">Rp 0</p>
+      </div>
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-sm text-slate-500 font-medium">Total Pengeluaran</p>
+        <p id="total-keluar" class="text-2xl font-bold text-rose-600 mt-1">Rp 0</p>
+      </div>
+    </section>
+
+    <!-- Form Tambah Transaksi -->
+    <section class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+      <h2 class="text-lg font-semibold mb-4">Catat Transaksi Baru</h2>
+      <form id="form-transaksi" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Tanggal</label>
+          <input type="date" id="tanggal" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-600" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">Tipe Transaksi</label>
+          <select id="tipe" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-600">
+            <option value="masuk">Pemasukan (Kas Masuk)</option>
+            <option value="keluar">Pengeluaran (Kas Keluar)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">Nominal (Rp)</label>
+          <input type="number" id="nominal" min="1" placeholder="Contoh: 50000" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-600" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">Lampiran Bukti Nota <span class="text-slate-400 font-normal">(Opsional)</span></label>
+          <input type="file" id="nota" accept="image/*,.pdf" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium mb-1">Keterangan</label>
+          <input type="text" id="keterangan" placeholder="Contoh: Iuran kas mahasiswa atau Cetak banner seminar" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-600" />
+        </div>
+
+        <div class="md:col-span-2 flex justify-end">
+          <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-5 py-2 rounded-lg text-sm transition">
+            Simpan Transaksi
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Tabel Riwayat Transaksi -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="p-6 border-b border-slate-200">
+        <h2 class="text-lg font-semibold">Riwayat Arus Kas</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
+            <tr>
+              <th class="py-3 px-4">Tanggal</th>
+              <th class="py-3 px-4">Keterangan</th>
+              <th class="py-3 px-4">Tipe</th>
+              <th class="py-3 px-4">Nominal</th>
+              <th class="py-3 px-4">Bukti Nota</th>
+            </tr>
+          </thead>
+          <tbody id="tabel-transaksi" class="divide-y divide-slate-200">
+            <!-- Data diisi otomatis oleh app.js -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

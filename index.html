@@ -27,32 +27,32 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
 
   <!-- Hero Header & Navbar -->
-  <header class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white pb-28">
+  <header class="bg-gradient-to-br from-slate-900 via-blue-950 to-blue-900 text-white pb-28 border-b border-blue-800/60">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-8">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/10 pb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-blue-400/20 pb-6">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
+          <div class="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/40 flex items-center justify-center text-blue-300">
             <i data-lucide="wallet" class="w-5 h-5"></i>
           </div>
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-lg sm:text-xl font-bold tracking-tight">Kas Jurusan TKJ</h1>
-              <span class="text-[11px] font-semibold uppercase tracking-wider bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 px-2 py-0.5 rounded-md">
+              <span class="text-[11px] font-semibold uppercase tracking-wider bg-blue-500/25 text-blue-200 border border-blue-400/40 px-2 py-0.5 rounded-md">
                 Transparansi
               </span>
             </div>
-            <p class="text-xs text-slate-400">Sistem Pencatatan & Monitoring Arus Kas Organisasi</p>
+            <p class="text-xs text-blue-200/80">Sistem Pencatatan & Monitoring Arus Kas Organisasi</p>
           </div>
         </div>
 
         <!-- Simulasi Switcher 3 Role -->
-        <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2 self-start sm:self-auto">
-          <i data-lucide="user-check" class="w-4 h-4 text-indigo-300"></i>
-          <label for="role-switcher" class="text-xs text-slate-300">Simulasi Peran:</label>
-          <select id="role-switcher" class="bg-slate-900 text-xs font-semibold text-white border border-white/15 rounded-lg px-2.5 py-1 focus:outline-none focus:border-indigo-400 cursor-pointer">
+        <div class="flex items-center gap-2 bg-blue-950/80 border border-blue-400/30 rounded-xl px-3 py-2 self-start sm:self-auto shadow-sm">
+          <i data-lucide="user-check" class="w-4 h-4 text-sky-300"></i>
+          <label for="role-switcher" class="text-xs text-blue-100">Simulasi Peran:</label>
+          <select id="role-switcher" class="bg-slate-900 text-xs font-semibold text-white border border-blue-400/40 rounded-lg px-2.5 py-1 focus:outline-none focus:border-sky-400 cursor-pointer">
             <option value="bendahara">Bendahara</option>
             <option value="admin">Administrator</option>
             <option value="viewer">Pengguna Biasa (View Only)</option>
@@ -65,51 +65,47 @@
   <!-- Konten Utama -->
   <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 -mt-20 flex-1 space-y-6 pb-12">
 
-    <!-- Kartu Ringkasan Saldo (Overlapping) -->
+    <!-- 3 Kartu Ringkasan Saldo (Berwarna Penuh) -->
     <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
-      <!-- Total Saldo (Kartu Utama) -->
-      <div class="bg-gradient-to-br from-indigo-600 to-violet-700 text-white p-6 rounded-2xl shadow-lg shadow-indigo-950/15 relative overflow-hidden">
+      <!-- Kartu 1: Total Saldo (Biru) -->
+      <div class="bg-gradient-to-br from-blue-600 to-blue-800 text-white p-6 rounded-2xl shadow-lg shadow-blue-950/20 border border-blue-400/40 relative overflow-hidden">
         <div class="flex items-center justify-between">
-          <p class="text-sm font-medium text-indigo-100">Total Saldo Kas</p>
-          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+          <p class="text-sm font-semibold text-blue-100">Total Saldo Kas</p>
+          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
             <i data-lucide="landmark" class="w-4 h-4 text-white"></i>
           </div>
         </div>
         <p id="total-saldo" class="text-2xl sm:text-3xl font-bold mt-3 tracking-tight">Rp 0</p>
-        <p class="text-xs text-indigo-200 mt-2">Saldo bersih tersedia saat ini</p>
+        <p class="text-xs text-blue-100/90 mt-2">Saldo bersih tersedia saat ini</p>
       </div>
 
-      <!-- Total Pemasukan -->
-      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 hover:border-emerald-200 transition">
+      <!-- Kartu 2: Total Pemasukan (Hijau Emerald) -->
+      <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-6 rounded-2xl shadow-lg shadow-emerald-950/15 border border-emerald-400/40 relative overflow-hidden">
         <div class="flex items-center justify-between">
-          <p class="text-sm font-medium text-slate-500">Total Pemasukan</p>
-          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <i data-lucide="arrow-down-left" class="w-5 h-5"></i>
+          <p class="text-sm font-semibold text-emerald-100">Total Pemasukan</p>
+          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
+            <i data-lucide="arrow-down-left" class="w-5 h-5 text-white"></i>
           </div>
         </div>
-        <p id="total-masuk" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-3 tracking-tight">Rp 0</p>
-        <p class="text-xs text-emerald-600 font-medium mt-2 flex items-center gap-1">
-          <span>Akumulasi kas masuk</span>
-        </p>
+        <p id="total-masuk" class="text-2xl sm:text-3xl font-bold mt-3 tracking-tight">Rp 0</p>
+        <p class="text-xs text-emerald-100/90 mt-2">Akumulasi seluruh kas masuk</p>
       </div>
 
-      <!-- Total Pengeluaran -->
-      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 hover:border-rose-200 transition">
+      <!-- Kartu 3: Total Pengeluaran (Merah Rose) -->
+      <div class="bg-gradient-to-br from-rose-600 to-red-700 text-white p-6 rounded-2xl shadow-lg shadow-rose-950/15 border border-rose-400/40 relative overflow-hidden">
         <div class="flex items-center justify-between">
-          <p class="text-sm font-medium text-slate-500">Total Pengeluaran</p>
-          <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-            <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+          <p class="text-sm font-semibold text-rose-100">Total Pengeluaran</p>
+          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
+            <i data-lucide="arrow-up-right" class="w-5 h-5 text-white"></i>
           </div>
         </div>
-        <p id="total-keluar" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-3 tracking-tight">Rp 0</p>
-        <p class="text-xs text-rose-600 font-medium mt-2 flex items-center gap-1">
-          <span>Akumulasi kas keluar</span>
-        </p>
+        <p id="total-keluar" class="text-2xl sm:text-3xl font-bold mt-3 tracking-tight">Rp 0</p>
+        <p class="text-xs text-rose-100/90 mt-2">Akumulasi seluruh kas keluar</p>
       </div>
     </section>
 
-    <!-- Banner Info Mode View Only (Muncul saat role = viewer) -->
-    <div id="banner-viewer" class="hidden bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-xl text-sm flex items-center gap-3">
+    <!-- Banner Info Mode View Only -->
+    <div id="banner-viewer" class="hidden bg-amber-50 border-2 border-amber-300 text-amber-900 px-4 py-3 rounded-xl text-sm flex items-center gap-3 shadow-sm">
       <i data-lucide="eye" class="w-5 h-5 text-amber-600 shrink-0"></i>
       <p>Anda sedang melihat halaman sebagai <strong>Pengguna Biasa (View Only)</strong>. Fitur pencatatan transaksi dinonaktifkan.</p>
     </div>
@@ -118,52 +114,92 @@
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       
       <!-- Panel Form Transaksi -->
-      <div id="panel-form" class="lg:col-span-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
-        <div class="flex items-center gap-2.5 mb-5">
-          <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+      <div id="panel-form" class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-300 overflow-hidden">
+        <div class="bg-gradient-to-r from-blue-50 to-sky-50 px-6 py-4 border-b border-slate-300 flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-sm">
             <i data-lucide="plus-circle" class="w-4 h-4"></i>
           </div>
           <div>
             <h2 class="text-base font-bold text-slate-900">Catat Transaksi</h2>
-            <p class="text-xs text-slate-500">Tambahkan arus kas masuk atau keluar</p>
+            <p class="text-xs text-slate-600">Tambahkan arus kas masuk atau keluar</p>
           </div>
         </div>
 
-        <form id="form-transaksi" class="space-y-4">
+        <form id="form-transaksi" class="p-6 space-y-4">
+          <!-- Pilihan Tipe Transaksi -->
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tipe Transaksi</label>
-            <select id="tipe" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition">
-              <option value="masuk">Pemasukan (Kas Masuk)</option>
-              <option value="keluar">Pengeluaran (Kas Keluar)</option>
-            </select>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Tipe Transaksi</label>
+            <input type="hidden" id="tipe" value="masuk" />
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-tipe="masuk" class="tipe-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-700 transition">
+                <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+                <span>Pemasukan</span>
+              </button>
+              <button type="button" data-tipe="keluar" class="tipe-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition">
+                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                <span>Pengeluaran</span>
+              </button>
+            </div>
           </div>
 
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tanggal</label>
-            <input type="date" id="tanggal" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition" />
-          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Tanggal</label>
+              <input type="date" id="tanggal" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+            </div>
 
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Nominal (Rp)</label>
-            <div class="relative">
-              <span class="absolute left-3.5 top-2.5 text-sm font-semibold text-slate-400">Rp</span>
-              <input type="number" id="nominal" min="1" placeholder="50000" required class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition" />
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nominal (Rp)</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-2.5 text-sm font-bold text-slate-500">Rp</span>
+                <input type="number" id="nominal" min="1" placeholder="50000" required class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+              </div>
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Keterangan</label>
-            <textarea id="keterangan" rows="2" placeholder="Contoh: Iuran kas kelas XI TKJ 1" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition resize-none"></textarea>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Keterangan</label>
+            <textarea id="keterangan" rows="2" placeholder="Contoh: Iuran kas kelas XI TKJ 1" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition resize-none"></textarea>
           </div>
 
+          <!-- Area Upload Bukti Nota (Dropzone) -->
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-              Bukti Nota <span class="text-slate-400 font-normal lowercase">(opsional)</span>
-            </label>
-            <input type="file" id="nota" accept="image/*,.pdf" class="w-full text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-2 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer" />
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">Lampiran Bukti Nota</label>
+              <span class="text-[11px] font-medium text-slate-400">Opsional</span>
+            </div>
+            
+            <input type="file" id="nota" accept="image/*,.pdf" class="hidden" />
+            
+            <!-- Kotak Klik / Drop -->
+            <div id="dropzone-nota" class="border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 hover:border-blue-500 rounded-xl p-4 text-center cursor-pointer transition">
+              <div id="dropzone-placeholder" class="flex flex-col items-center gap-1.5">
+                <div class="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
+                  <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                </div>
+                <p class="text-xs font-semibold text-blue-900">Klik untuk unggah atau seret file ke sini</p>
+                <p class="text-[11px] text-slate-500">Format: JPG, PNG, atau PDF</p>
+              </div>
+
+              <!-- Tampilan saat file sudah dipilih -->
+              <div id="dropzone-preview" class="hidden flex items-center justify-between gap-2 bg-white border border-blue-200 rounded-lg px-3 py-2 text-left">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="file-check" class="w-4 h-4"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <p id="nama-file-nota" class="text-xs font-semibold text-slate-800 truncate">nota.jpg</p>
+                    <p id="ukuran-file-nota" class="text-[11px] text-slate-500">120 KB</p>
+                  </div>
+                </div>
+                <button type="button" id="hapus-file-nota" class="p-1.5 text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg transition shrink-0" title="Hapus lampiran">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
           </div>
 
-          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold py-2.5 px-4 rounded-xl text-sm shadow-sm shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+          <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-2.5 px-4 rounded-xl text-sm border border-blue-700 shadow-sm shadow-blue-600/20 transition flex items-center justify-center gap-2">
             <i data-lucide="save" class="w-4 h-4"></i>
             <span>Simpan Transaksi</span>
           </button>
@@ -171,42 +207,47 @@
       </div>
 
       <!-- Panel Tabel Riwayat Transaksi -->
-      <div id="panel-tabel" class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-        <!-- Header Tabel & Filter -->
-        <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Riwayat Arus Kas</h2>
-            <p class="text-xs text-slate-500">Daftar seluruh transaksi tercatat</p>
+      <div id="panel-tabel" class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-300 overflow-hidden">
+        <!-- Header Tabel & Menu Filter Dinamis -->
+        <div class="bg-gradient-to-r from-blue-50 via-sky-50 to-slate-50 p-5 border-b border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <i data-lucide="history" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Riwayat Arus Kas</h2>
+              <p class="text-xs text-slate-600">Daftar seluruh transaksi tercatat</p>
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2.5">
             <!-- Pencarian -->
             <div class="relative">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
-              <input type="text" id="cari-transaksi" placeholder="Cari keterangan..." class="bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 text-xs focus:bg-white focus:outline-none focus:border-indigo-500 w-44 sm:w-48" />
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5"></i>
+              <input type="text" id="cari-transaksi" placeholder="Cari keterangan..." class="bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-1.5 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 w-44 sm:w-48" />
             </div>
 
-            <!-- Filter Tipe -->
-            <div class="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-medium">
-              <button type="button" data-filter="semua" class="filter-btn bg-white text-slate-900 shadow-sm px-2.5 py-1 rounded-lg transition">Semua</button>
-              <button type="button" data-filter="masuk" class="filter-btn text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-lg transition">Masuk</button>
-              <button type="button" data-filter="keluar" class="filter-btn text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-lg transition">Keluar</button>
+            <!-- Filter Tipe dengan Garis Tegas -->
+            <div class="inline-flex bg-white border border-slate-300 p-1 rounded-xl text-xs font-semibold gap-1 shadow-2xs">
+              <button type="button" data-filter="semua" class="filter-btn bg-blue-600 text-white border border-blue-700 px-3 py-1 rounded-lg transition">Semua</button>
+              <button type="button" data-filter="masuk" class="filter-btn bg-slate-50 text-slate-700 border border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 px-3 py-1 rounded-lg transition">Masuk</button>
+              <button type="button" data-filter="keluar" class="filter-btn bg-slate-50 text-slate-700 border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 px-3 py-1 rounded-lg transition">Keluar</button>
             </div>
           </div>
         </div>
 
-        <!-- Tabel -->
+        <!-- Tabel dengan Grid & Garis Jelas -->
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
-            <thead class="bg-slate-50/80 text-slate-500 uppercase text-[11px] font-semibold tracking-wider border-b border-slate-100">
-              <tr>
-                <th class="py-3.5 px-5">Tanggal</th>
-                <th class="py-3.5 px-5">Keterangan</th>
-                <th class="py-3.5 px-5 text-right">Nominal</th>
-                <th class="py-3.5 px-5 text-center">Nota</th>
+            <thead class="bg-blue-700 text-white uppercase text-[11px] font-bold tracking-wider border-b border-blue-800">
+              <tr class="divide-x divide-blue-600">
+                <th class="py-3.5 px-4">Tanggal</th>
+                <th class="py-3.5 px-4">Keterangan</th>
+                <th class="py-3.5 px-4 text-right">Nominal</th>
+                <th class="py-3.5 px-4 text-center">Bukti Nota</th>
               </tr>
             </thead>
-            <tbody id="tabel-transaksi" class="divide-y divide-slate-100">
+            <tbody id="tabel-transaksi" class="divide-y divide-slate-300">
               <!-- Diisi otomatis oleh app.js -->
             </tbody>
           </table>
@@ -217,26 +258,27 @@
   </main>
 
   <!-- Modal Pratinjau Bukti Nota -->
-  <div id="modal-nota" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+  <div id="modal-nota" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-300">
+      <div class="px-5 py-4 bg-blue-50 border-b border-slate-300 flex items-center justify-between">
         <h3 class="font-bold text-sm text-slate-900">Pratinjau Bukti Nota</h3>
-        <button id="tutup-modal" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button id="tutup-modal" class="text-slate-600 hover:text-slate-900 bg-white border border-slate-300 p-1 rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="p-5 bg-slate-50 flex justify-center max-h-[70vh] overflow-auto">
-        <img id="gambar-nota-preview" src="" alt="Bukti Nota" class="rounded-lg max-h-[60vh] object-contain" />
+      <div class="p-5 bg-slate-100 flex justify-center max-h-[70vh] overflow-auto">
+        <img id="gambar-nota-preview" src="" alt="Bukti Nota" class="rounded-lg border border-slate-300 max-h-[60vh] object-contain bg-white" />
       </div>
     </div>
   </div>
 
   <!-- Notifikasi Toast -->
-  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2 z-50">
-    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl border border-slate-700 shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2 z-50">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-sky-400"></i>
     <span id="toast-pesan">Transaksi berhasil disimpan</span>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kas Jurusan TKJ — Dashboard Keuangan</title>
+  <title>Kas Jurusan TKJ — Sistem Keuangan</title>
   
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,233 +29,475 @@
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
 
-  <!-- Hero Header & Navbar -->
-  <header class="bg-gradient-to-br from-slate-900 via-blue-950 to-blue-900 text-white pb-28 border-b border-blue-800/60">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-8">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-blue-400/20 pb-6">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/40 flex items-center justify-center text-blue-300">
-            <i data-lucide="wallet" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-lg sm:text-xl font-bold tracking-tight">Kas Jurusan TKJ</h1>
-              <span class="text-[11px] font-semibold uppercase tracking-wider bg-blue-500/25 text-blue-200 border border-blue-400/40 px-2 py-0.5 rounded-md">
-                Transparansi
-              </span>
-            </div>
-            <p class="text-xs text-blue-200/80">Sistem Pencatatan & Monitoring Arus Kas Organisasi</p>
+  <!-- Layar Loading Awal -->
+  <div id="auth-loading" class="fixed inset-0 z-50 bg-slate-900 flex flex-col items-center justify-center text-white gap-3">
+    <i data-lucide="loader-2" class="w-8 h-8 text-sky-400 animate-spin"></i>
+    <p class="text-sm font-medium text-blue-100">Memeriksa sesi autentikasi...</p>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- HALAMAN LOGIN                              -->
+  <!-- ========================================== -->
+  <div id="login-screen" class="hidden min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-blue-900 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-blue-200/30 overflow-hidden">
+      <div class="bg-gradient-to-r from-blue-700 to-blue-800 p-6 text-white text-center border-b border-blue-900">
+        <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="shield-check" class="w-6 h-6 text-white"></i>
+        </div>
+        <h1 class="text-xl font-bold tracking-tight">Kas Jurusan TKJ</h1>
+        <p class="text-xs text-blue-100 mt-1">Masuk untuk mengakses sistem arus kas organisasi</p>
+      </div>
+
+      <form id="form-login" class="p-6 space-y-4">
+        <div id="login-error" class="hidden bg-rose-50 border border-rose-300 text-rose-700 text-xs font-medium px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span id="login-error-text">Email atau kata sandi salah.</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Email Akun</label>
+          <div class="relative">
+            <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+            <input type="email" id="login-email" placeholder="contoh: bendahara@tkj.sch.id" required class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
           </div>
         </div>
 
-        <!-- Simulasi Switcher 3 Role -->
-        <div class="flex items-center gap-2 bg-blue-950/80 border border-blue-400/30 rounded-xl px-3 py-2 self-start sm:self-auto shadow-sm">
-          <i data-lucide="user-check" class="w-4 h-4 text-sky-300"></i>
-          <label for="role-switcher" class="text-xs text-blue-100">Simulasi Peran:</label>
-          <select id="role-switcher" class="bg-slate-900 text-xs font-semibold text-white border border-blue-400/40 rounded-lg px-2.5 py-1 focus:outline-none focus:border-sky-400 cursor-pointer">
-            <option value="bendahara">Bendahara</option>
-            <option value="admin">Administrator</option>
-            <option value="viewer">Pengguna Biasa (View Only)</option>
-          </select>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Kata Sandi</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+            <input type="password" id="login-password" placeholder="Masukkan kata sandi" required class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+          </div>
         </div>
-      </div>
+
+        <button type="submit" id="btn-submit-login" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-2.5 px-4 rounded-xl text-sm border border-blue-700 shadow-sm shadow-blue-600/20 transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Masuk ke Dashboard</span>
+        </button>
+
+        <div class="pt-3 border-t border-slate-200 text-[11px] text-slate-500 text-center">
+          Sistem terpisah untuk <strong>Kas Bendahara</strong> dan <strong>Kas Admin</strong>.
+        </div>
+      </form>
     </div>
-  </header>
+  </div>
 
-  <!-- Konten Utama -->
-  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 -mt-20 flex-1 space-y-6 pb-12">
-
-    <!-- 3 Kartu Ringkasan Saldo (Berwarna Penuh) -->
-    <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
-      <!-- Kartu 1: Total Saldo (Biru) -->
-      <div class="bg-gradient-to-br from-blue-600 to-blue-800 text-white p-6 rounded-2xl shadow-lg shadow-blue-950/20 border border-blue-400/40 relative overflow-hidden">
-        <div class="flex items-center justify-between">
-          <p class="text-sm font-semibold text-blue-100">Total Saldo Kas</p>
-          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
-            <i data-lucide="landmark" class="w-4 h-4 text-white"></i>
-          </div>
-        </div>
-        <p id="total-saldo" class="text-2xl sm:text-3xl font-bold mt-3 tracking-tight">Rp 0</p>
-        <p class="text-xs text-blue-100/90 mt-2">Saldo bersih tersedia saat ini</p>
-      </div>
-
-      <!-- Kartu 2: Total Pemasukan (Hijau Emerald) -->
-      <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-6 rounded-2xl shadow-lg shadow-emerald-950/15 border border-emerald-400/40 relative overflow-hidden">
-        <div class="flex items-center justify-between">
-          <p class="text-sm font-semibold text-emerald-100">Total Pemasukan</p>
-          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
-            <i data-lucide="arrow-down-left" class="w-5 h-5 text-white"></i>
-          </div>
-        </div>
-        <p id="total-masuk" class="text-2xl sm:text-3xl font-bold mt-3 tracking-tight">Rp 0</p>
-        <p class="text-xs text-emerald-100/90 mt-2">Akumulasi seluruh kas masuk</p>
-      </div>
-
-      <!-- Kartu 3: Total Pengeluaran (Merah Rose) -->
-      <div class="bg-gradient-to-br from-rose-600 to-red-700 text-white p-6 rounded-2xl shadow-lg shadow-rose-950/15 border border-rose-400/40 relative overflow-hidden">
-        <div class="flex items-center justify-between">
-          <p class="text-sm font-semibold text-rose-100">Total Pengeluaran</p>
-          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
-            <i data-lucide="arrow-up-right" class="w-5 h-5 text-white"></i>
-          </div>
-        </div>
-        <p id="total-keluar" class="text-2xl sm:text-3xl font-bold mt-3 tracking-tight">Rp 0</p>
-        <p class="text-xs text-rose-100/90 mt-2">Akumulasi seluruh kas keluar</p>
-      </div>
-    </section>
-
-    <!-- Banner Info Mode View Only -->
-    <div id="banner-viewer" class="hidden bg-amber-50 border-2 border-amber-300 text-amber-900 px-4 py-3 rounded-xl text-sm flex items-center gap-3 shadow-sm">
-      <i data-lucide="eye" class="w-5 h-5 text-amber-600 shrink-0"></i>
-      <p>Anda sedang melihat halaman sebagai <strong>Pengguna Biasa (View Only)</strong>. Fitur pencatatan transaksi dinonaktifkan.</p>
-    </div>
-
-    <!-- Grid Utama: Form Input (Kiri) + Riwayat Tabel (Kanan) -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      
-      <!-- Panel Form Transaksi -->
-      <div id="panel-form" class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-300 overflow-hidden">
-        <div class="bg-gradient-to-r from-blue-50 to-sky-50 px-6 py-4 border-b border-slate-300 flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-sm">
-            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-          </div>
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Catat Transaksi</h2>
-            <p class="text-xs text-slate-600">Tambahkan arus kas masuk atau keluar</p>
-          </div>
-        </div>
-
-        <form id="form-transaksi" class="p-6 space-y-4">
-          <!-- Pilihan Tipe Transaksi -->
-          <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Tipe Transaksi</label>
-            <input type="hidden" id="tipe" value="masuk" />
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" data-tipe="masuk" class="tipe-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-700 transition">
-                <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
-                <span>Pemasukan</span>
-              </button>
-              <button type="button" data-tipe="keluar" class="tipe-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition">
-                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-                <span>Pengeluaran</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Tanggal</label>
-              <input type="date" id="tanggal" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nominal (Rp)</label>
-              <div class="relative">
-                <span class="absolute left-3.5 top-2.5 text-sm font-bold text-slate-500">Rp</span>
-                <input type="number" id="nominal" min="1" placeholder="50000" required class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Keterangan</label>
-            <textarea id="keterangan" rows="2" placeholder="Contoh: Iuran kas kelas XI TKJ 1" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition resize-none"></textarea>
-          </div>
-
-          <!-- Area Upload Bukti Nota (Dropzone) -->
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">Lampiran Bukti Nota</label>
-              <span class="text-[11px] font-medium text-slate-400">Opsional</span>
-            </div>
-            
-            <input type="file" id="nota" accept="image/*,.pdf" class="hidden" />
-            
-            <!-- Kotak Klik / Drop -->
-            <div id="dropzone-nota" class="border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 hover:border-blue-500 rounded-xl p-4 text-center cursor-pointer transition">
-              <div id="dropzone-placeholder" class="flex flex-col items-center gap-1.5">
-                <div class="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
-                  <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-                </div>
-                <p class="text-xs font-semibold text-blue-900">Klik untuk unggah atau seret file ke sini</p>
-                <p class="text-[11px] text-slate-500">Format: JPG, PNG, atau PDF</p>
-              </div>
-
-              <!-- Tampilan saat file sudah dipilih -->
-              <div id="dropzone-preview" class="hidden flex items-center justify-between gap-2 bg-white border border-blue-200 rounded-lg px-3 py-2 text-left">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
-                    <i data-lucide="file-check" class="w-4 h-4"></i>
-                  </div>
-                  <div class="min-w-0">
-                    <p id="nama-file-nota" class="text-xs font-semibold text-slate-800 truncate">nota.jpg</p>
-                    <p id="ukuran-file-nota" class="text-[11px] text-slate-500">120 KB</p>
-                  </div>
-                </div>
-                <button type="button" id="hapus-file-nota" class="p-1.5 text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg transition shrink-0" title="Hapus lampiran">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-2.5 px-4 rounded-xl text-sm border border-blue-700 shadow-sm shadow-blue-600/20 transition flex items-center justify-center gap-2">
-            <i data-lucide="save" class="w-4 h-4"></i>
-            <span>Simpan Transaksi</span>
-          </button>
-        </form>
-      </div>
-
-      <!-- Panel Tabel Riwayat Transaksi -->
-      <div id="panel-tabel" class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-300 overflow-hidden">
-        <!-- Header Tabel & Menu Filter Dinamis -->
-        <div class="bg-gradient-to-r from-blue-50 via-sky-50 to-slate-50 p-5 border-b border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <!-- ========================================== -->
+  <!-- HALAMAN DASHBOARD UTAMA                    -->
+  <!-- ========================================== -->
+  <div id="app-screen" class="hidden flex-1 flex flex-col">
+    
+    <!-- Hero Header & Navbar -->
+    <header class="bg-gradient-to-br from-slate-900 via-blue-950 to-blue-900 text-white pb-28 border-b border-blue-800/60">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-8">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-blue-400/20 pb-6">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
-              <i data-lucide="history" class="w-4 h-4"></i>
+            <div class="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/40 flex items-center justify-center text-blue-300">
+              <i data-lucide="wallet" class="w-5 h-5"></i>
             </div>
             <div>
-              <h2 class="text-base font-bold text-slate-900">Riwayat Arus Kas</h2>
-              <p class="text-xs text-slate-600">Daftar seluruh transaksi tercatat</p>
+              <div class="flex items-center gap-2">
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight">Kas Jurusan TKJ</h1>
+                <span class="text-[11px] font-semibold uppercase tracking-wider bg-blue-500/25 text-blue-200 border border-blue-400/40 px-2 py-0.5 rounded-md">
+                  Transparansi
+                </span>
+              </div>
+              <p class="text-xs text-blue-200/80">Sistem Pencatatan & Monitoring Arus Kas Organisasi</p>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5">
-            <!-- Pencarian -->
-            <div class="relative">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5"></i>
-              <input type="text" id="cari-transaksi" placeholder="Cari keterangan..." class="bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-1.5 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 w-44 sm:w-48" />
+          <!-- Info User Aktif & Tombol Aksi -->
+          <div class="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+            <div class="flex items-center gap-2.5 bg-blue-950/80 border border-blue-400/30 rounded-xl px-3.5 py-2">
+              <div class="w-7 h-7 rounded-lg bg-blue-600/40 border border-blue-400/40 flex items-center justify-center text-sky-300">
+                <i data-lucide="user" class="w-4 h-4"></i>
+              </div>
+              <div class="leading-tight">
+                <p id="user-nama" class="text-xs font-bold text-white">Memuat...</p>
+                <span id="user-role-badge" class="inline-block text-[10px] font-bold uppercase tracking-wider text-sky-300">Role</span>
+              </div>
             </div>
 
-            <!-- Filter Tipe dengan Garis Tegas -->
-            <div class="inline-flex bg-white border border-slate-300 p-1 rounded-xl text-xs font-semibold gap-1 shadow-2xs">
-              <button type="button" data-filter="semua" class="filter-btn bg-blue-600 text-white border border-blue-700 px-3 py-1 rounded-lg transition">Semua</button>
-              <button type="button" data-filter="masuk" class="filter-btn bg-slate-50 text-slate-700 border border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 px-3 py-1 rounded-lg transition">Masuk</button>
-              <button type="button" data-filter="keluar" class="filter-btn bg-slate-50 text-slate-700 border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 px-3 py-1 rounded-lg transition">Keluar</button>
-            </div>
+            <!-- Tombol Kelola User (Hanya Administrator) -->
+            <button type="button" id="btn-kelola-user" class="hidden inline-flex items-center gap-1.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 rounded-xl px-3 py-2 text-xs font-semibold transition">
+              <i data-lucide="users" class="w-4 h-4"></i>
+              <span>Kelola Peran</span>
+            </button>
+
+            <!-- Tombol Logout -->
+            <button type="button" id="btn-logout" class="inline-flex items-center gap-1.5 bg-rose-600/90 hover:bg-rose-600 text-white border border-rose-400/40 rounded-xl px-3 py-2 text-xs font-semibold transition shadow-sm">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span>Keluar</span>
+            </button>
           </div>
         </div>
 
-        <!-- Tabel dengan Grid & Garis Jelas -->
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead class="bg-blue-700 text-white uppercase text-[11px] font-bold tracking-wider border-b border-blue-800">
-              <tr class="divide-x divide-blue-600">
-                <th class="py-3.5 px-4">Tanggal</th>
-                <th class="py-3.5 px-4">Keterangan</th>
-                <th class="py-3.5 px-4 text-right">Nominal</th>
-                <th class="py-3.5 px-4 text-center">Bukti Nota</th>
-              </tr>
-            </thead>
-            <tbody id="tabel-transaksi" class="divide-y divide-slate-300">
-              <!-- Diisi otomatis oleh app.js -->
-            </tbody>
-          </table>
+        <!-- Tab Switcher Khusus Administrator (Kas Admin vs Pantau Kas Bendahara) -->
+        <div id="admin-tab-bar" class="hidden mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex bg-blue-950/90 border border-blue-400/30 p-1 rounded-xl gap-1">
+            <button type="button" id="tab-admin-kas" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-400 shadow-sm transition">
+              <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+              <span>Kas Admin (Kelola)</span>
+            </button>
+            <button type="button" id="tab-bendahara-kas" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-blue-200 hover:text-white hover:bg-white/10 transition">
+              <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              <span>Kas Bendahara (Pantau)</span>
+            </button>
+          </div>
+          <span class="text-xs text-blue-200/80">Pilih buku kas yang ingin dikelola atau dipantau</span>
+        </div>
+
+        <!-- Bar Navigasi Khusus Viewer -->
+        <div id="viewer-bar" class="hidden mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex bg-blue-950/90 border border-blue-400/30 p-1 rounded-xl gap-1">
+            <button type="button" data-view="semua" class="viewer-view-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-400 transition">
+              Tampilkan Keduanya (2 Kas)
+            </button>
+            <button type="button" data-view="bendahara" class="viewer-view-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-blue-200 hover:text-white transition">
+              Hanya Kas Bendahara
+            </button>
+            <button type="button" data-view="admin" class="viewer-view-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-blue-200 hover:text-white transition">
+              Hanya Kas Admin
+            </button>
+          </div>
+          <span class="text-xs text-sky-200 font-medium flex items-center gap-1.5">
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+            Mode Transparansi (Hanya Baca)
+          </span>
         </div>
       </div>
+    </header>
 
-    </section>
-  </main>
+    <!-- Konten Utama -->
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 -mt-20 flex-1 space-y-6 pb-12">
+
+      <!-- ========================================================== -->
+      <!-- TAMPILAN 1: UNTUK BENDAHARA & ADMINISTRATOR (SINGLE VIEW)  -->
+      <!-- ========================================================== -->
+      <div id="single-kas-view" class="hidden space-y-6">
+        
+        <!-- 3 Kartu Ringkasan Saldo -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="bg-gradient-to-br from-blue-600 to-blue-800 text-white p-6 rounded-2xl shadow-lg shadow-blue-950/20 border border-blue-400/40 relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <p id="single-label-saldo" class="text-sm font-semibold text-blue-100">Total Saldo Kas</p>
+              <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
+                <i data-lucide="landmark" class="w-4 h-4 text-white"></i>
+              </div>
+            </div>
+            <p id="single-total-saldo" class="text-2xl sm:text-3xl font-bold mt-3 tracking-tight">Rp 0</p>
+            <p class="text-xs text-blue-100/90 mt-2">Saldo bersih tersedia saat ini</p>
+          </div>
+
+          <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-6 rounded-2xl shadow-lg shadow-emerald-950/15 border border-emerald-400/40 relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <p class="text-sm font-semibold text-emerald-100">Total Pemasukan</p>
+              <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
+                <i data-lucide="arrow-down-left" class="w-5 h-5 text-white"></i>
+              </div>
+            </div>
+            <p id="single-total-masuk" class="text-2xl sm:text-3xl font-bold mt-3 tracking-tight">Rp 0</p>
+            <p class="text-xs text-emerald-100/90 mt-2">Akumulasi seluruh kas masuk</p>
+          </div>
+
+          <div class="bg-gradient-to-br from-rose-600 to-red-700 text-white p-6 rounded-2xl shadow-lg shadow-rose-950/15 border border-rose-400/40 relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <p class="text-sm font-semibold text-rose-100">Total Pengeluaran</p>
+              <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
+                <i data-lucide="arrow-up-right" class="w-5 h-5 text-white"></i>
+              </div>
+            </div>
+            <p id="single-total-keluar" class="text-2xl sm:text-3xl font-bold mt-3 tracking-tight">Rp 0</p>
+            <p class="text-xs text-rose-100/90 mt-2">Akumulasi seluruh kas keluar</p>
+          </div>
+        </section>
+
+        <!-- Banner Info saat Admin memantau Kas Bendahara -->
+        <div id="banner-admin-readonly" class="hidden bg-sky-50 border-2 border-sky-300 text-sky-900 px-4 py-3 rounded-xl text-sm flex items-center gap-3 shadow-sm">
+          <i data-lucide="eye" class="w-5 h-5 text-sky-600 shrink-0"></i>
+          <p>Anda sedang memantau <strong>Arus Kas Bendahara</strong> (Mode Baca Saja). Untuk mencatat transaksi baru, kembali ke tab <strong>Kas Admin (Kelola)</strong>.</p>
+        </div>
+
+        <!-- Grid Form + Tabel -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          
+          <!-- Panel Form Transaksi -->
+          <div id="panel-form" class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-300 overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-50 to-sky-50 px-6 py-4 border-b border-slate-300 flex items-center gap-3">
+              <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Catat Transaksi</h2>
+                <p id="form-subtitle" class="text-xs text-slate-600 font-medium">Buku: Kas Bendahara</p>
+              </div>
+            </div>
+
+            <form id="form-transaksi" class="p-6 space-y-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Tipe Transaksi</label>
+                <input type="hidden" id="tipe" value="masuk" />
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-tipe="masuk" class="tipe-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-700 transition">
+                    <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+                    <span>Pemasukan</span>
+                  </button>
+                  <button type="button" data-tipe="keluar" class="tipe-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition">
+                    <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                    <span>Pengeluaran</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Tanggal</label>
+                  <input type="date" id="tanggal" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nominal (Rp)</label>
+                  <div class="relative">
+                    <span class="absolute left-3.5 top-2.5 text-sm font-bold text-slate-500">Rp</span>
+                    <input type="number" id="nominal" min="1" placeholder="50000" required class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Keterangan</label>
+                <textarea id="keterangan" rows="2" placeholder="Contoh: Iuran kas kelas XI TKJ 1" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition resize-none"></textarea>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">Lampiran Bukti Nota</label>
+                  <span class="text-[11px] font-medium text-slate-400">Opsional</span>
+                </div>
+                
+                <input type="file" id="nota" accept="image/*,.pdf" class="hidden" />
+                
+                <div id="dropzone-nota" class="border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 hover:border-blue-500 rounded-xl p-4 text-center cursor-pointer transition">
+                  <div id="dropzone-placeholder" class="flex flex-col items-center gap-1.5">
+                    <div class="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
+                      <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                    </div>
+                    <p class="text-xs font-semibold text-blue-900">Klik untuk unggah atau seret file ke sini</p>
+                    <p class="text-[11px] text-slate-500">Format: JPG, PNG, atau PDF</p>
+                  </div>
+
+                  <div id="dropzone-preview" class="hidden flex items-center justify-between gap-2 bg-white border border-blue-200 rounded-lg px-3 py-2 text-left">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="file-check" class="w-4 h-4"></i>
+                      </div>
+                      <div class="min-w-0">
+                        <p id="nama-file-nota" class="text-xs font-semibold text-slate-800 truncate">nota.jpg</p>
+                        <p id="ukuran-file-nota" class="text-[11px] text-slate-500">120 KB</p>
+                      </div>
+                    </div>
+                    <button type="button" id="hapus-file-nota" class="p-1.5 text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg transition shrink-0" title="Hapus lampiran">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-2.5 px-4 rounded-xl text-sm border border-blue-700 shadow-sm shadow-blue-600/20 transition flex items-center justify-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Transaksi</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Panel Tabel Riwayat Transaksi -->
+          <div id="panel-tabel" class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-300 overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-50 via-sky-50 to-slate-50 p-5 border-b border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <i data-lucide="history" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h2 id="tabel-judul" class="text-base font-bold text-slate-900">Riwayat Arus Kas</h2>
+                  <p id="tabel-subjudul" class="text-xs text-slate-600">Daftar seluruh transaksi tercatat</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <div class="relative">
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5"></i>
+                  <input type="text" id="cari-transaksi" placeholder="Cari keterangan..." class="bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-1.5 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 w-44 sm:w-48" />
+                </div>
+
+                <div class="inline-flex bg-white border border-slate-300 p-1 rounded-xl text-xs font-semibold gap-1 shadow-2xs">
+                  <button type="button" data-filter="semua" class="filter-btn bg-blue-600 text-white border border-blue-700 px-3 py-1 rounded-lg transition">Semua</button>
+                  <button type="button" data-filter="masuk" class="filter-btn bg-slate-50 text-slate-700 border border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 px-3 py-1 rounded-lg transition">Masuk</button>
+                  <button type="button" data-filter="keluar" class="filter-btn bg-slate-50 text-slate-700 border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 px-3 py-1 rounded-lg transition">Keluar</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-blue-700 text-white uppercase text-[11px] font-bold tracking-wider border-b border-blue-800">
+                  <tr class="divide-x divide-blue-600">
+                    <th class="py-3.5 px-4">Tanggal</th>
+                    <th class="py-3.5 px-4">Keterangan</th>
+                    <th class="py-3.5 px-4 text-right">Nominal</th>
+                    <th class="py-3.5 px-4 text-center">Bukti Nota</th>
+                  </tr>
+                </thead>
+                <tbody id="tabel-transaksi" class="divide-y divide-slate-300"></tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+      </div>
+
+      <!-- ========================================================== -->
+      <!-- TAMPILAN 2: KHUSUS VIEWER (MENAMPILKAN 2 BUKU KAS)         -->
+      <!-- ========================================================== -->
+      <div id="dual-kas-view" class="hidden space-y-8">
+        
+        <!-- BLOK 1: ARUS KAS BENDAHARA -->
+        <section id="section-viewer-bendahara" class="bg-white rounded-2xl shadow-md border-2 border-blue-300 overflow-hidden">
+          <div class="bg-gradient-to-r from-blue-700 to-blue-800 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-blue-900">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
+                <i data-lucide="book-open" class="w-5 h-5 text-white"></i>
+              </div>
+              <div>
+                <h2 class="text-base font-bold">1. Arus Kas Bendahara</h2>
+                <p class="text-xs text-blue-100">Dikelola oleh Bendahara Jurusan</p>
+              </div>
+            </div>
+            <span class="text-xs font-bold bg-white/15 border border-white/25 px-3 py-1 rounded-lg self-start sm:self-auto">
+              Buku Kas Bendahara
+            </span>
+          </div>
+
+          <div class="p-6 space-y-5 bg-slate-50/60">
+            <!-- 3 Kartu Ringkasan Kas Bendahara -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="bg-gradient-to-br from-blue-600 to-blue-800 text-white p-4 rounded-xl border border-blue-400/40 shadow-sm">
+                <p class="text-xs font-semibold text-blue-100">Saldo Kas Bendahara</p>
+                <p id="v-bendahara-saldo" class="text-xl sm:text-2xl font-bold mt-1">Rp 0</p>
+              </div>
+              <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-4 rounded-xl border border-emerald-400/40 shadow-sm">
+                <p class="text-xs font-semibold text-emerald-100">Pemasukan Bendahara</p>
+                <p id="v-bendahara-masuk" class="text-xl sm:text-2xl font-bold mt-1">Rp 0</p>
+              </div>
+              <div class="bg-gradient-to-br from-rose-600 to-red-700 text-white p-4 rounded-xl border border-rose-400/40 shadow-sm">
+                <p class="text-xs font-semibold text-rose-100">Pengeluaran Bendahara</p>
+                <p id="v-bendahara-keluar" class="text-xl sm:text-2xl font-bold mt-1">Rp 0</p>
+              </div>
+            </div>
+
+            <!-- Filter & Tabel Kas Bendahara -->
+            <div class="bg-white rounded-xl border border-slate-300 overflow-hidden">
+              <div class="bg-blue-50/80 px-4 py-3 border-b border-slate-300 flex flex-wrap items-center justify-between gap-3">
+                <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Riwayat Transaksi Bendahara</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="relative">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2"></i>
+                    <input type="text" id="cari-v-bendahara" placeholder="Cari keterangan..." class="bg-white border border-slate-300 rounded-lg pl-8 pr-2.5 py-1 text-xs focus:outline-none focus:border-blue-600 w-40 sm:w-48" />
+                  </div>
+                  <div class="inline-flex bg-white border border-slate-300 p-0.5 rounded-lg text-xs font-semibold gap-1">
+                    <button type="button" data-filter="semua" class="filter-v-bendahara bg-blue-600 text-white px-2.5 py-1 rounded-md transition">Semua</button>
+                    <button type="button" data-filter="masuk" class="filter-v-bendahara text-slate-700 hover:bg-emerald-50 px-2.5 py-1 rounded-md transition">Masuk</button>
+                    <button type="button" data-filter="keluar" class="filter-v-bendahara text-slate-700 hover:bg-rose-50 px-2.5 py-1 rounded-md transition">Keluar</button>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                  <thead class="bg-blue-700 text-white uppercase text-[11px] font-bold tracking-wider border-b border-blue-800">
+                    <tr class="divide-x divide-blue-600">
+                      <th class="py-3 px-4">Tanggal</th>
+                      <th class="py-3 px-4">Keterangan</th>
+                      <th class="py-3 px-4 text-right">Nominal</th>
+                      <th class="py-3 px-4 text-center">Bukti Nota</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabel-v-bendahara" class="divide-y divide-slate-300"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- BLOK 2: ARUS KAS ADMIN -->
+        <section id="section-viewer-admin" class="bg-white rounded-2xl shadow-md border-2 border-sky-300 overflow-hidden">
+          <div class="bg-gradient-to-r from-slate-800 to-blue-900 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-900">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
+                <i data-lucide="shield" class="w-5 h-5 text-sky-300"></i>
+              </div>
+              <div>
+                <h2 class="text-base font-bold">2. Arus Kas Admin</h2>
+                <p class="text-xs text-blue-200">Dikelola oleh Administrator Jurusan</p>
+              </div>
+            </div>
+            <span class="text-xs font-bold bg-sky-500/20 text-sky-200 border border-sky-400/40 px-3 py-1 rounded-lg self-start sm:self-auto">
+              Buku Kas Admin
+            </span>
+          </div>
+
+          <div class="p-6 space-y-5 bg-slate-50/60">
+            <!-- 3 Kartu Ringkasan Kas Admin -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="bg-gradient-to-br from-sky-600 to-blue-800 text-white p-4 rounded-xl border border-sky-400/40 shadow-sm">
+                <p class="text-xs font-semibold text-sky-100">Saldo Kas Admin</p>
+                <p id="v-admin-saldo" class="text-xl sm:text-2xl font-bold mt-1">Rp 0</p>
+              </div>
+              <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-4 rounded-xl border border-emerald-400/40 shadow-sm">
+                <p class="text-xs font-semibold text-emerald-100">Pemasukan Admin</p>
+                <p id="v-admin-masuk" class="text-xl sm:text-2xl font-bold mt-1">Rp 0</p>
+              </div>
+              <div class="bg-gradient-to-br from-rose-600 to-red-700 text-white p-4 rounded-xl border border-rose-400/40 shadow-sm">
+                <p class="text-xs font-semibold text-rose-100">Pengeluaran Admin</p>
+                <p id="v-admin-keluar" class="text-xl sm:text-2xl font-bold mt-1">Rp 0</p>
+              </div>
+            </div>
+
+            <!-- Filter & Tabel Kas Admin -->
+            <div class="bg-white rounded-xl border border-slate-300 overflow-hidden">
+              <div class="bg-sky-50/80 px-4 py-3 border-b border-slate-300 flex flex-wrap items-center justify-between gap-3">
+                <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Riwayat Transaksi Admin</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="relative">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2"></i>
+                    <input type="text" id="cari-v-admin" placeholder="Cari keterangan..." class="bg-white border border-slate-300 rounded-lg pl-8 pr-2.5 py-1 text-xs focus:outline-none focus:border-blue-600 w-40 sm:w-48" />
+                  </div>
+                  <div class="inline-flex bg-white border border-slate-300 p-0.5 rounded-lg text-xs font-semibold gap-1">
+                    <button type="button" data-filter="semua" class="filter-v-admin bg-blue-600 text-white px-2.5 py-1 rounded-md transition">Semua</button>
+                    <button type="button" data-filter="masuk" class="filter-v-admin text-slate-700 hover:bg-emerald-50 px-2.5 py-1 rounded-md transition">Masuk</button>
+                    <button type="button" data-filter="keluar" class="filter-v-admin text-slate-700 hover:bg-rose-50 px-2.5 py-1 rounded-md transition">Keluar</button>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                  <thead class="bg-slate-800 text-white uppercase text-[11px] font-bold tracking-wider border-b border-slate-900">
+                    <tr class="divide-x divide-slate-700">
+                      <th class="py-3 px-4">Tanggal</th>
+                      <th class="py-3 px-4">Keterangan</th>
+                      <th class="py-3 px-4 text-right">Nominal</th>
+                      <th class="py-3 px-4 text-center">Bukti Nota</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabel-v-admin" class="divide-y divide-slate-300"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+    </main>
+  </div>
 
   <!-- Modal Pratinjau Bukti Nota -->
   <div id="modal-nota" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
@@ -272,10 +514,39 @@
     </div>
   </div>
 
+  <!-- Modal Kelola Peran Pengguna (Khusus Administrator) -->
+  <div id="modal-users" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl border border-slate-300">
+      <div class="px-5 py-4 bg-blue-50 border-b border-slate-300 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="users" class="w-4 h-4 text-blue-700"></i>
+          <h3 class="font-bold text-sm text-slate-900">Kelola Peran Pengguna</h3>
+        </div>
+        <button id="tutup-modal-users" class="text-slate-600 hover:text-slate-900 bg-white border border-slate-300 p-1 rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 max-h-[70vh] overflow-auto">
+        <p class="text-xs text-slate-600">Ubah hak akses akun yang terdaftar di sistem kas jurusan:</p>
+        <div class="border border-slate-300 rounded-xl overflow-hidden">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-blue-700 text-white uppercase font-bold">
+              <tr class="divide-x divide-blue-600">
+                <th class="py-2.5 px-3">Nama & Email</th>
+                <th class="py-2.5 px-3">Peran Akses</th>
+              </tr>
+            </thead>
+            <tbody id="tabel-users" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Notifikasi Toast -->
   <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl border border-slate-700 shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2 z-50">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-sky-400"></i>
-    <span id="toast-pesan">Transaksi berhasil disimpan</span>
+    <span id="toast-pesan">Berhasil</span>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

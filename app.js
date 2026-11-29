@@ -10,10 +10,35 @@ const supabaseClient = window.supabase.createClient(
 );
 
 // State Aplikasi
-let daftarTransaksi = [];
-let filterAktif = "semua";
-let kataKunci = "";
-let roleAktif = "bendahara";
+let semuaTransaksi = [];
+let userAktif = null;
+let roleAktif = "viewer";
+
+// State untuk Single View (Bendahara / Admin)
+let tabKasAktif = "bendahara"; // 'bendahara' atau 'admin'
+let filterSingle = "semua";
+let cariSingle = "";
+
+// State untuk Dual View (Viewer)
+let filterVBendahara = "semua";
+let cariVBendahara = "";
+let filterVAdmin = "semua";
+let cariVAdmin = "";
+
+const LABEL_ROLE = {
+  admin: "Administrator",
+  bendahara: "Bendahara",
+  viewer: "Pengguna Biasa (View Only)"
+};
+
+const escapeHtml = (str) => {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+};
 
 const formatRupiah = (angka) => {
   return new Intl.NumberFormat("id-ID", {
@@ -41,7 +66,6 @@ function tampilkanToast(pesan, isError = false) {
 
   pesanEl.textContent = pesan;
 
-  // Tangani elemen ikon baik sebelum maupun sesudah diubah Lucide menjadi <svg>
   const ikonEl = toast.querySelector("i, svg");
   if (ikonEl) {
     ikonEl.outerHTML = isError
@@ -65,22 +89,273 @@ function tampilkanToast(pesan, isError = false) {
 }
 
 // ==========================================
-// AMBIL DATA DARI DATABASE SUPABASE (READ)
+// PENGATURAN TAMPILAN PER ROLE
 // ==========================================
-async function muatDataTransaksi() {
-  const tabelBody = document.getElementById("tabel-transaksi");
-  tabelBody.innerHTML = `
-    <tr>
-      <td colspan="4" class="py-12 px-4 text-center text-slate-500">
-        <div class="flex flex-col items-center gap-2">
-          <i data-lucide="loader-2" class="w-7 h-7 text-blue-600 animate-spin"></i>
-          <p class="text-xs font-semibold">Memuat data kas dari database...</p>
-        </div>
-      </td>
-    </tr>
-  `;
+function terapkanTampilanRole(namaUser, role) {
+  roleAktif = role;
+  document.getElementById("user-nama").textContent = namaUser;
+  document.getElementById("user-role-badge").textContent = LABEL_ROLE[role] || role;
+
+  const singleView = document.getElementById("single-kas-view");
+  const dualView = document.getElementById("dual-kas-view");
+  const adminTabBar = document.getElementById("admin-tab-bar");
+  const viewerBar = document.getElementById("viewer-bar");
+  const btnKelolaUser = document.getElementById("btn-kelola-user");
+
+  // Reset visibilitas
+  singleView.classList.add("hidden");
+  dualView.classList.add("hidden");
+  adminTabBar.classList.add("hidden");
+  viewerBar.classList.add("hidden");
+  btnKelolaUser.classList.add("hidden");
+
+  if (role === "bendahara") {
+    tabKasAktif = "bendahara";
+    singleView.classList.remove("hidden");
+    aturModeSingleKas("bendahara", true);
+  } else if (role === "admin") {
+    tabKasAktif = "admin";
+    singleView.classList.remove("hidden");
+    adminTabBar.classList.remove("hidden");
+    btnKelolaUser.classList.remove("hidden");
+    aturTabAdmin("admin");
+  } else {
+    // Role: viewer (Menampilkan 2 buku kas)
+    dualView.classList.remove("hidden");
+    viewerBar.classList.remove("hidden");
+  }
+}
+
+function aturModeSingleKas(sumberKas, bolehEdit) {
+  const labelSaldo = document.getElementById("single-label-saldo");
+  const bannerReadonly = document.getElementById("banner-admin-readonly");
+  const panelForm = document.getElementById("panel-form");
+  const panelTabel = document.getElementById("panel-tabel");
+  const formSubtitle = document.getElementById("form-subtitle");
+  const tabelJudul = document.getElementById("tabel-judul");
+  const tabelSubjudul = document.getElementById("tabel-subjudul");
+
+  const namaBuku = sumberKas === "admin" ? "Kas Admin" : "Kas Bendahara";
+  labelSaldo.textContent = `Total Saldo ${namaBuku}`;
+  tabelJudul.textContent = `Riwayat Arus ${namaBuku}`;
+  tabelSubjudul.textContent = bolehEdit
+    ? `Daftar transaksi yang dikelola pada ${namaBuku}`
+    : `Mode pantau seluruh catatan ${namaBuku}`;
+
+  if (bolehEdit) {
+    bannerReadonly.classList.add("hidden");
+    panelForm.classList.remove("hidden");
+    panelTabel.classList.remove("lg:col-span-12");
+    panelTabel.classList.add("lg:col-span-8");
+    formSubtitle.textContent = `Buku aktif: ${namaBuku}`;
+  } else {
+    bannerReadonly.classList.remove("hidden");
+    panelForm.classList.add("hidden");
+    panelTabel.classList.remove("lg:col-span-8");
+    panelTabel.classList.add("lg:col-span-12");
+  }
+}
+
+function aturTabAdmin(tabDipilih) {
+  tabKasAktif = tabDipilih;
+  const btnAdmin = document.getElementById("tab-admin-kas");
+  const btnBendahara = document.getElementById("tab-bendahara-kas");
+
+  if (tabDipilih === "admin") {
+    btnAdmin.className = "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-400 shadow-sm transition";
+    btnBendahara.className = "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-blue-200 hover:text-white hover:bg-white/10 transition";
+    aturModeSingleKas("admin", true);
+  } else {
+    btnBendahara.className = "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-400 shadow-sm transition";
+    btnAdmin.className = "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-blue-200 hover:text-white hover:bg-white/10 transition";
+    aturModeSingleKas("bendahara", false);
+  }
+
+  renderSeluruhTampilan();
+}
+
+// Event Listener Tab Admin
+document.getElementById("tab-admin-kas").addEventListener("click", () => aturTabAdmin("admin"));
+document.getElementById("tab-bendahara-kas").addEventListener("click", () => aturTabAdmin("bendahara"));
+
+// Event Listener Filter Tampilan Viewer (Keduanya / Bendahara / Admin)
+document.querySelectorAll(".viewer-view-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".viewer-view-btn").forEach((b) => {
+      b.className = "viewer-view-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-blue-200 hover:text-white transition";
+    });
+    btn.className = "viewer-view-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-400 transition";
+
+    const mode = btn.dataset.view;
+    const secBendahara = document.getElementById("section-viewer-bendahara");
+    const secAdmin = document.getElementById("section-viewer-admin");
+
+    if (mode === "semua") {
+      secBendahara.classList.remove("hidden");
+      secAdmin.classList.remove("hidden");
+    } else if (mode === "bendahara") {
+      secBendahara.classList.remove("hidden");
+      secAdmin.classList.add("hidden");
+    } else {
+      secBendahara.classList.add("hidden");
+      secAdmin.classList.remove("hidden");
+    }
+  });
+});
+
+// ==========================================
+// AUTENTIKASI LOGIN / LOGOUT
+// ==========================================
+async function muatProfilDanMasuk(session) {
+  userAktif = session.user;
+
+  const { data: profil } = await supabaseClient
+    .from("profiles")
+    .select("nama, role")
+    .eq("id", userAktif.id)
+    .single();
+
+  const namaTampil = profil?.nama || userAktif.email;
+  const roleTampil = profil?.role || "viewer";
+
+  terapkanTampilanRole(namaTampil, roleTampil);
+
+  document.getElementById("auth-loading").classList.add("hidden");
+  document.getElementById("login-screen").classList.add("hidden");
+  document.getElementById("app-screen").classList.remove("hidden");
+
+  if (window.lucide) lucide.createIcons();
+  await muatDataTransaksi();
+}
+
+function tampilkanLayarLogin() {
+  userAktif = null;
+  roleAktif = "viewer";
+  document.getElementById("auth-loading").classList.add("hidden");
+  document.getElementById("app-screen").classList.add("hidden");
+  document.getElementById("login-screen").classList.remove("hidden");
+  if (window.lucide) lucide.createIcons();
+}
+
+async function inisialisasiAuth() {
   if (window.lucide) lucide.createIcons();
 
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session) {
+    await muatProfilDanMasuk(session);
+  } else {
+    tampilkanLayarLogin();
+  }
+}
+
+document.getElementById("form-login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const email = document.getElementById("login-email").value.trim();
+  const password = document.getElementById("login-password").value;
+  const errorBox = document.getElementById("login-error");
+  const errorText = document.getElementById("login-error-text");
+  const btnLogin = document.getElementById("btn-submit-login");
+  const teksAsli = btnLogin.innerHTML;
+
+  errorBox.classList.add("hidden");
+  btnLogin.disabled = true;
+  btnLogin.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Memverifikasi...</span>`;
+  if (window.lucide) lucide.createIcons();
+
+  try {
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+
+    document.getElementById("form-login").reset();
+    await muatProfilDanMasuk(data.session);
+    tampilkanToast("Selamat datang kembali!");
+  } catch (err) {
+    errorText.textContent = err.message === "Invalid login credentials"
+      ? "Email atau kata sandi tidak sesuai."
+      : err.message;
+    errorBox.classList.remove("hidden");
+  } finally {
+    btnLogin.disabled = false;
+    btnLogin.innerHTML = teksAsli;
+    if (window.lucide) lucide.createIcons();
+  }
+});
+
+document.getElementById("btn-logout").addEventListener("click", async () => {
+  await supabaseClient.auth.signOut();
+  tampilkanLayarLogin();
+  tampilkanToast("Anda telah keluar dari sistem.");
+});
+
+// ==========================================
+// KELOLA PERAN PENGGUNA (ADMIN)
+// ==========================================
+document.getElementById("btn-kelola-user").addEventListener("click", async () => {
+  document.getElementById("modal-users").classList.remove("hidden");
+  await muatDaftarPengguna();
+});
+
+document.getElementById("tutup-modal-users").addEventListener("click", () => {
+  document.getElementById("modal-users").classList.add("hidden");
+});
+
+async function muatDaftarPengguna() {
+  const tbody = document.getElementById("tabel-users");
+  tbody.innerHTML = `<tr><td colspan="2" class="py-6 text-center text-slate-500">Memuat daftar akun...</td></tr>`;
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("*")
+    .order("email", { ascending: true });
+
+  if (error) {
+    tbody.innerHTML = `<tr><td colspan="2" class="py-4 px-3 text-rose-600">Gagal memuat: ${escapeHtml(error.message)}</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = "";
+  data.forEach((u) => {
+    const isDiriSendiri = u.id === userAktif.id;
+    const tr = document.createElement("tr");
+    tr.className = "divide-x divide-slate-200 hover:bg-slate-50";
+
+    tr.innerHTML = `
+      <td class="py-2.5 px-3">
+        <p class="font-bold text-slate-800">${escapeHtml(u.nama || "-")}</p>
+        <p class="text-[11px] text-slate-500">${escapeHtml(u.email)}</p>
+      </td>
+      <td class="py-2.5 px-3">
+        <select onchange="ubahRolePengguna('${u.id}', this.value)" ${isDiriSendiri ? "disabled" : ""} class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
+          <option value="admin" ${u.role === "admin" ? "selected" : ""}>Administrator</option>
+          <option value="bendahara" ${u.role === "bendahara" ? "selected" : ""}>Bendahara</option>
+          <option value="viewer" ${u.role === "viewer" ? "selected" : ""}>Pengguna Biasa (View Only)</option>
+        </select>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+window.ubahRolePengguna = async function (targetId, roleBaru) {
+  const { error } = await supabaseClient
+    .from("profiles")
+    .update({ role: roleBaru })
+    .eq("id", targetId);
+
+  if (error) {
+    tampilkanToast("Gagal mengubah peran: " + error.message, true);
+    await muatDaftarPengguna();
+    return;
+  }
+
+  tampilkanToast("Peran pengguna berhasil diperbarui!");
+};
+
+// ==========================================
+// AMBIL & RENDER DATA TRANSAKSI
+// ==========================================
+async function muatDataTransaksi() {
   try {
     const { data, error } = await supabaseClient
       .from("transaksi")
@@ -89,63 +364,53 @@ async function muatDataTransaksi() {
 
     if (error) throw error;
 
-    // Urutkan berdasarkan tanggal terbaru di sisi browser
-    daftarTransaksi = (data || []).sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
-    renderDashboard();
+    semuaTransaksi = (data || []).sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+    renderSeluruhTampilan();
   } catch (err) {
     console.error("Detail error muat data:", err);
-    tampilkanToast("Gagal memuat data dari database", true);
-    tabelBody.innerHTML = `
-      <tr>
-        <td colspan="4" class="py-10 px-4 text-center text-rose-600 text-xs space-y-1">
-          <p class="font-bold">Gagal memuat data dari Supabase</p>
-          <p class="text-slate-600">Kode: ${err.code || "-"} | Pesan: ${err.message || "Tidak diketahui"}</p>
-          ${err.details ? `<p class="text-slate-500">Detail: ${err.details}</p>` : ""}
-        </td>
-      </tr>
-    `;
+    tampilkanToast("Gagal memuat data: " + err.message, true);
   }
 }
 
-function renderDashboard() {
-  const tabelBody = document.getElementById("tabel-transaksi");
-  tabelBody.innerHTML = "";
+function renderBlokKas({ sumberKas, idSaldo, idMasuk, idKeluar, idTabel, filterTipe, kataCari, bolehHapus }) {
+  const dataBuku = semuaTransaksi.filter((item) => (item.sumber_kas || "bendahara") === sumberKas);
 
   let totalMasuk = 0;
   let totalKeluar = 0;
 
-  daftarTransaksi.forEach((item) => {
+  dataBuku.forEach((item) => {
     if (item.tipe === "masuk") totalMasuk += Number(item.nominal);
     else totalKeluar += Number(item.nominal);
   });
 
-  document.getElementById("total-masuk").textContent = formatRupiah(totalMasuk);
-  document.getElementById("total-keluar").textContent = formatRupiah(totalKeluar);
-  document.getElementById("total-saldo").textContent = formatRupiah(totalMasuk - totalKeluar);
+  document.getElementById(idMasuk).textContent = formatRupiah(totalMasuk);
+  document.getElementById(idKeluar).textContent = formatRupiah(totalKeluar);
+  document.getElementById(idSaldo).textContent = formatRupiah(totalMasuk - totalKeluar);
 
-  const transaksiTersaring = daftarTransaksi.filter((item) => {
-    const cocokTipe = filterAktif === "semua" || item.tipe === filterAktif;
-    const cocokKata = item.keterangan.toLowerCase().includes(kataKunci.toLowerCase());
+  const tabelBody = document.getElementById(idTabel);
+  tabelBody.innerHTML = "";
+
+  const tersaring = dataBuku.filter((item) => {
+    const cocokTipe = filterTipe === "semua" || item.tipe === filterTipe;
+    const cocokKata = item.keterangan.toLowerCase().includes(kataCari.toLowerCase());
     return cocokTipe && cocokKata;
   });
 
-  if (transaksiTersaring.length === 0) {
+  if (tersaring.length === 0) {
     tabelBody.innerHTML = `
       <tr>
-        <td colspan="4" class="py-12 px-4 text-center text-slate-400">
-          <div class="flex flex-col items-center gap-2">
-            <i data-lucide="inbox" class="w-8 h-8 text-slate-300"></i>
-            <p class="text-sm font-semibold text-slate-600">Belum ada data transaksi</p>
-            <p class="text-xs">Silakan catat transaksi baru atau ubah filter pencarian</p>
+        <td colspan="4" class="py-10 px-4 text-center text-slate-400">
+          <div class="flex flex-col items-center gap-1.5">
+            <i data-lucide="inbox" class="w-7 h-7 text-slate-300"></i>
+            <p class="text-xs font-semibold text-slate-600">Belum ada catatan transaksi</p>
           </div>
         </td>
       </tr>
     `;
-    if (window.lucide) lucide.createIcons();
     return;
   }
 
-  transaksiTersaring.forEach((item) => {
+  tersaring.forEach((item) => {
     const baris = document.createElement("tr");
     baris.className = "hover:bg-blue-50/50 transition divide-x divide-slate-200";
 
@@ -162,30 +427,30 @@ function renderDashboard() {
     if (item.nota_url) {
       const isPdf = item.nota_url.toLowerCase().endsWith(".pdf");
       if (isPdf) {
-        tombolNota = `<a href="${item.nota_url}" target="_blank" class="inline-flex items-center gap-1 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-300 px-3 py-1 rounded-lg transition"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF</a>`;
+        tombolNota = `<a href="${escapeHtml(item.nota_url)}" target="_blank" class="inline-flex items-center gap-1 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-300 px-3 py-1 rounded-lg transition"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF</a>`;
       } else {
-        tombolNota = `<button type="button" onclick="bukaModalNota('${item.nota_url}')" class="inline-flex items-center gap-1 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-300 px-3 py-1 rounded-lg transition"><i data-lucide="image" class="w-3.5 h-3.5"></i> Lihat Nota</button>`;
+        tombolNota = `<button type="button" onclick="bukaModalNota('${escapeHtml(item.nota_url)}')" class="inline-flex items-center gap-1 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-300 px-3 py-1 rounded-lg transition"><i data-lucide="image" class="w-3.5 h-3.5"></i> Lihat Nota</button>`;
       }
     }
 
-    const tombolHapus = roleAktif !== "viewer"
-      ? `<button type="button" onclick="hapusTransaksi(${item.id})" class="ml-1.5 inline-flex items-center justify-center p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition" title="Hapus transaksi"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`
+    const tombolHapus = bolehHapus
+      ? `<button type="button" onclick="hapusTransaksi(${item.id}, '${sumberKas}')" class="ml-1.5 inline-flex items-center justify-center p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition" title="Hapus transaksi"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`
       : "";
 
     baris.innerHTML = `
-      <td class="py-3.5 px-4 whitespace-nowrap text-xs font-semibold text-slate-600">
+      <td class="py-3 px-4 whitespace-nowrap text-xs font-semibold text-slate-600">
         ${formatTanggalIndo(item.tanggal)}
       </td>
-      <td class="py-3.5 px-4">
+      <td class="py-3 px-4">
         <div class="flex items-center gap-3">
           ${ikonTipe}
-          <span class="font-medium text-slate-800">${item.keterangan}</span>
+          <span class="font-medium text-slate-800">${escapeHtml(item.keterangan)}</span>
         </div>
       </td>
-      <td class="py-3.5 px-4 whitespace-nowrap text-right">
+      <td class="py-3 px-4 whitespace-nowrap text-right">
         ${nominalFormatted}
       </td>
-      <td class="py-3.5 px-4 whitespace-nowrap text-center">
+      <td class="py-3 px-4 whitespace-nowrap text-center">
         <div class="inline-flex items-center justify-center">
           ${tombolNota}
           ${tombolHapus}
@@ -195,14 +460,63 @@ function renderDashboard() {
 
     tabelBody.appendChild(baris);
   });
+}
+
+function renderSeluruhTampilan() {
+  if (roleAktif === "viewer") {
+    // Render Kas Bendahara (Read-Only)
+    renderBlokKas({
+      sumberKas: "bendahara",
+      idSaldo: "v-bendahara-saldo",
+      idMasuk: "v-bendahara-masuk",
+      idKeluar: "v-bendahara-keluar",
+      idTabel: "tabel-v-bendahara",
+      filterTipe: filterVBendahara,
+      kataCari: cariVBendahara,
+      bolehHapus: false
+    });
+
+    // Render Kas Admin (Read-Only)
+    renderBlokKas({
+      sumberKas: "admin",
+      idSaldo: "v-admin-saldo",
+      idMasuk: "v-admin-masuk",
+      idKeluar: "v-admin-keluar",
+      idTabel: "tabel-v-admin",
+      filterTipe: filterVAdmin,
+      kataCari: cariVAdmin,
+      bolehHapus: false
+    });
+  } else {
+    // Bendahara hanya bisa menghapus kas bendahara; Admin hanya bisa menghapus kas admin
+    const bolehHapus =
+      (roleAktif === "bendahara" && tabKasAktif === "bendahara") ||
+      (roleAktif === "admin" && tabKasAktif === "admin");
+
+    renderBlokKas({
+      sumberKas: tabKasAktif,
+      idSaldo: "single-total-saldo",
+      idMasuk: "single-total-masuk",
+      idKeluar: "single-total-keluar",
+      idTabel: "tabel-transaksi",
+      filterTipe: filterSingle,
+      kataCari: cariSingle,
+      bolehHapus
+    });
+  }
 
   if (window.lucide) lucide.createIcons();
 }
 
 // ==========================================
-// HAPUS TRANSAKSI DARI DATABASE (DELETE)
+// HAPUS & TAMBAH TRANSAKSI
 // ==========================================
-window.hapusTransaksi = async function (id) {
+window.hapusTransaksi = async function (id, sumberKas) {
+  const diizinkan =
+    (roleAktif === "bendahara" && sumberKas === "bendahara") ||
+    (roleAktif === "admin" && sumberKas === "admin");
+
+  if (!diizinkan) return;
   if (!confirm("Yakin ingin menghapus catatan transaksi ini?")) return;
 
   const { error } = await supabaseClient
@@ -219,7 +533,7 @@ window.hapusTransaksi = async function (id) {
   await muatDataTransaksi();
 };
 
-// Pilihan Tipe Transaksi (Pemasukan / Pengeluaran)
+// Pilihan Tipe Transaksi
 document.querySelectorAll(".tipe-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     const tipeDipilih = btn.dataset.tipe;
@@ -237,7 +551,7 @@ document.querySelectorAll(".tipe-btn").forEach((btn) => {
   });
 });
 
-// Logika Area Upload Bukti Nota (Dropzone)
+// Logika Dropzone Bukti Nota
 const fileInputNota = document.getElementById("nota");
 const dropzoneNota = document.getElementById("dropzone-nota");
 const dropzonePlaceholder = document.getElementById("dropzone-placeholder");
@@ -257,22 +571,16 @@ function updateTampilanDropzone() {
 }
 
 dropzoneNota.addEventListener("click", (e) => {
-  if (!e.target.closest("#hapus-file-nota")) {
-    fileInputNota.click();
-  }
+  if (!e.target.closest("#hapus-file-nota")) fileInputNota.click();
 });
-
 fileInputNota.addEventListener("change", updateTampilanDropzone);
-
 dropzoneNota.addEventListener("dragover", (e) => {
   e.preventDefault();
   dropzoneNota.classList.add("border-blue-600", "bg-blue-100/70");
 });
-
 dropzoneNota.addEventListener("dragleave", () => {
   dropzoneNota.classList.remove("border-blue-600", "bg-blue-100/70");
 });
-
 dropzoneNota.addEventListener("drop", (e) => {
   e.preventDefault();
   dropzoneNota.classList.remove("border-blue-600", "bg-blue-100/70");
@@ -281,34 +589,31 @@ dropzoneNota.addEventListener("drop", (e) => {
     updateTampilanDropzone();
   }
 });
-
 document.getElementById("hapus-file-nota").addEventListener("click", (e) => {
   e.stopPropagation();
   fileInputNota.value = "";
   updateTampilanDropzone();
 });
 
-// Modal pratinjau gambar nota
+// Modal Pratinjau Nota
 window.bukaModalNota = function (url) {
   document.getElementById("gambar-nota-preview").src = url;
   document.getElementById("modal-nota").classList.remove("hidden");
 };
-
 document.getElementById("tutup-modal").addEventListener("click", () => {
   document.getElementById("modal-nota").classList.add("hidden");
 });
-
 document.getElementById("modal-nota").addEventListener("click", (e) => {
-  if (e.target.id === "modal-nota") {
-    document.getElementById("modal-nota").classList.add("hidden");
-  }
+  if (e.target.id === "modal-nota") document.getElementById("modal-nota").classList.add("hidden");
 });
 
-// ==========================================
-// SIMPAN TRANSAKSI BARU KE SUPABASE (CREATE)
-// ==========================================
+// Simpan Transaksi Baru (Otomatis masuk ke buku kas sesuai role)
 document.getElementById("form-transaksi").addEventListener("submit", async function (e) {
   e.preventDefault();
+  if (roleAktif === "viewer") return;
+
+  const sumberKasTarget = roleAktif === "admin" ? "admin" : "bendahara";
+  if (roleAktif === "admin" && tabKasAktif !== "admin") return;
 
   const btnSubmit = this.querySelector('button[type="submit"]');
   const teksAsliBtn = btnSubmit.innerHTML;
@@ -327,7 +632,7 @@ document.getElementById("form-transaksi").addEventListener("submit", async funct
     if (fileInputNota.files.length > 0) {
       const file = fileInputNota.files[0];
       const namaBersih = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-      const pathFile = `${Date.now()}_${namaBersih}`;
+      const pathFile = `${sumberKasTarget}_${Date.now()}_${namaBersih}`;
 
       const { error: uploadError } = await supabaseClient.storage
         .from("bukti-nota")
@@ -344,7 +649,14 @@ document.getElementById("form-transaksi").addEventListener("submit", async funct
 
     const { error: insertError } = await supabaseClient
       .from("transaksi")
-      .insert([{ tanggal, tipe, nominal, keterangan, nota_url: notaUrl }]);
+      .insert([{
+        tanggal,
+        tipe,
+        nominal,
+        keterangan,
+        nota_url: notaUrl,
+        sumber_kas: sumberKasTarget
+      }]);
 
     if (insertError) throw new Error("Gagal menyimpan data: " + insertError.message);
 
@@ -352,7 +664,7 @@ document.getElementById("form-transaksi").addEventListener("submit", async funct
     fileInputNota.value = "";
     updateTampilanDropzone();
     document.getElementById("tanggal").valueAsDate = new Date();
-    tampilkanToast("Transaksi berhasil tersimpan di database!");
+    tampilkanToast(`Transaksi berhasil dicatat ke Kas ${sumberKasTarget === "admin" ? "Admin" : "Bendahara"}!`);
     await muatDataTransaksi();
   } catch (err) {
     console.error(err);
@@ -364,47 +676,54 @@ document.getElementById("form-transaksi").addEventListener("submit", async funct
   }
 });
 
-// Event listener tombol filter (Semua / Masuk / Keluar)
+// Filter & Pencarian Single View
 document.querySelectorAll(".filter-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".filter-btn").forEach((b) => {
       b.className = "filter-btn bg-slate-50 text-slate-700 border border-slate-200 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 px-3 py-1 rounded-lg transition";
     });
     btn.className = "filter-btn bg-blue-600 text-white border border-blue-700 px-3 py-1 rounded-lg transition";
-
-    filterAktif = btn.dataset.filter;
-    renderDashboard();
+    filterSingle = btn.dataset.filter;
+    renderSeluruhTampilan();
   });
 });
-
-// Event listener pencarian real-time
 document.getElementById("cari-transaksi").addEventListener("input", (e) => {
-  kataKunci = e.target.value;
-  renderDashboard();
+  cariSingle = e.target.value;
+  renderSeluruhTampilan();
 });
 
-// Event listener simulasi 3 role pengguna
-document.getElementById("role-switcher").addEventListener("change", (e) => {
-  roleAktif = e.target.value;
-  const panelForm = document.getElementById("panel-form");
-  const panelTabel = document.getElementById("panel-tabel");
-  const bannerViewer = document.getElementById("banner-viewer");
-
-  if (roleAktif === "viewer") {
-    panelForm.classList.add("hidden");
-    panelTabel.classList.remove("lg:col-span-8");
-    panelTabel.classList.add("lg:col-span-12");
-    bannerViewer.classList.remove("hidden");
-  } else {
-    panelForm.classList.remove("hidden");
-    panelTabel.classList.remove("lg:col-span-12");
-    panelTabel.classList.add("lg:col-span-8");
-    bannerViewer.classList.add("hidden");
-  }
-
-  renderDashboard();
+// Filter & Pencarian Viewer — Kas Bendahara
+document.querySelectorAll(".filter-v-bendahara").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-v-bendahara").forEach((b) => {
+      b.className = "filter-v-bendahara text-slate-700 hover:bg-blue-50 px-2.5 py-1 rounded-md transition";
+    });
+    btn.className = "filter-v-bendahara bg-blue-600 text-white px-2.5 py-1 rounded-md transition";
+    filterVBendahara = btn.dataset.filter;
+    renderSeluruhTampilan();
+  });
+});
+document.getElementById("cari-v-bendahara").addEventListener("input", (e) => {
+  cariVBendahara = e.target.value;
+  renderSeluruhTampilan();
 });
 
-// Inisialisasi saat halaman dibuka
+// Filter & Pencarian Viewer — Kas Admin
+document.querySelectorAll(".filter-v-admin").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-v-admin").forEach((b) => {
+      b.className = "filter-v-admin text-slate-700 hover:bg-blue-50 px-2.5 py-1 rounded-md transition";
+    });
+    btn.className = "filter-v-admin bg-blue-600 text-white px-2.5 py-1 rounded-md transition";
+    filterVAdmin = btn.dataset.filter;
+    renderSeluruhTampilan();
+  });
+});
+document.getElementById("cari-v-admin").addEventListener("input", (e) => {
+  cariVAdmin = e.target.value;
+  renderSeluruhTampilan();
+});
+
+// Inisialisasi Aplikasi
 document.getElementById("tanggal").valueAsDate = new Date();
-muatDataTransaksi();
+inisialisasiAuth();

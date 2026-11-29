@@ -15,7 +15,7 @@ let userAktif = null;
 let roleAktif = "viewer";
 
 // State untuk Single View (Bendahara / Admin)
-let tabKasAktif = "bendahara"; // 'bendahara' atau 'admin'
+let tabKasAktif = "bendahara";
 let filterSingle = "semua";
 let cariSingle = "";
 
@@ -24,6 +24,10 @@ let filterVBendahara = "semua";
 let cariVBendahara = "";
 let filterVAdmin = "semua";
 let cariVAdmin = "";
+
+// State untuk Modal Edit
+let notaLamaUrl = null;
+let hapusNotaLama = false;
 
 const LABEL_ROLE = {
   admin: "Administrator",
@@ -102,7 +106,6 @@ function terapkanTampilanRole(namaUser, role) {
   const viewerBar = document.getElementById("viewer-bar");
   const btnKelolaUser = document.getElementById("btn-kelola-user");
 
-  // Reset visibilitas
   singleView.classList.add("hidden");
   dualView.classList.add("hidden");
   adminTabBar.classList.add("hidden");
@@ -120,7 +123,6 @@ function terapkanTampilanRole(namaUser, role) {
     btnKelolaUser.classList.remove("hidden");
     aturTabAdmin("admin");
   } else {
-    // Role: viewer (Menampilkan 2 buku kas)
     dualView.classList.remove("hidden");
     viewerBar.classList.remove("hidden");
   }
@@ -174,11 +176,9 @@ function aturTabAdmin(tabDipilih) {
   renderSeluruhTampilan();
 }
 
-// Event Listener Tab Admin
 document.getElementById("tab-admin-kas").addEventListener("click", () => aturTabAdmin("admin"));
 document.getElementById("tab-bendahara-kas").addEventListener("click", () => aturTabAdmin("bendahara"));
 
-// Event Listener Filter Tampilan Viewer (Keduanya / Bendahara / Admin)
 document.querySelectorAll(".viewer-view-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".viewer-view-btn").forEach((b) => {
@@ -372,7 +372,7 @@ async function muatDataTransaksi() {
   }
 }
 
-function renderBlokKas({ sumberKas, idSaldo, idMasuk, idKeluar, idTabel, filterTipe, kataCari, bolehHapus }) {
+function renderBlokKas({ sumberKas, idSaldo, idMasuk, idKeluar, idTabel, filterTipe, kataCari, bolehKelola }) {
   const dataBuku = semuaTransaksi.filter((item) => (item.sumber_kas || "bendahara") === sumberKas);
 
   let totalMasuk = 0;
@@ -433,8 +433,15 @@ function renderBlokKas({ sumberKas, idSaldo, idMasuk, idKeluar, idTabel, filterT
       }
     }
 
-    const tombolHapus = bolehHapus
-      ? `<button type="button" onclick="hapusTransaksi(${item.id}, '${sumberKas}')" class="ml-1.5 inline-flex items-center justify-center p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition" title="Hapus transaksi"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`
+    const tombolAksiKelola = bolehKelola
+      ? `
+        <button type="button" onclick="bukaModalEdit(${item.id}, '${sumberKas}')" class="ml-1.5 inline-flex items-center justify-center p-1.5 text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg transition" title="Edit transaksi">
+          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+        </button>
+        <button type="button" onclick="hapusTransaksi(${item.id}, '${sumberKas}')" class="ml-1 inline-flex items-center justify-center p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition" title="Hapus transaksi">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
+      `
       : "";
 
     baris.innerHTML = `
@@ -453,7 +460,7 @@ function renderBlokKas({ sumberKas, idSaldo, idMasuk, idKeluar, idTabel, filterT
       <td class="py-3 px-4 whitespace-nowrap text-center">
         <div class="inline-flex items-center justify-center">
           ${tombolNota}
-          ${tombolHapus}
+          ${tombolAksiKelola}
         </div>
       </td>
     `;
@@ -464,7 +471,6 @@ function renderBlokKas({ sumberKas, idSaldo, idMasuk, idKeluar, idTabel, filterT
 
 function renderSeluruhTampilan() {
   if (roleAktif === "viewer") {
-    // Render Kas Bendahara (Read-Only)
     renderBlokKas({
       sumberKas: "bendahara",
       idSaldo: "v-bendahara-saldo",
@@ -473,10 +479,9 @@ function renderSeluruhTampilan() {
       idTabel: "tabel-v-bendahara",
       filterTipe: filterVBendahara,
       kataCari: cariVBendahara,
-      bolehHapus: false
+      bolehKelola: false
     });
 
-    // Render Kas Admin (Read-Only)
     renderBlokKas({
       sumberKas: "admin",
       idSaldo: "v-admin-saldo",
@@ -485,11 +490,10 @@ function renderSeluruhTampilan() {
       idTabel: "tabel-v-admin",
       filterTipe: filterVAdmin,
       kataCari: cariVAdmin,
-      bolehHapus: false
+      bolehKelola: false
     });
   } else {
-    // Bendahara hanya bisa menghapus kas bendahara; Admin hanya bisa menghapus kas admin
-    const bolehHapus =
+    const bolehKelola =
       (roleAktif === "bendahara" && tabKasAktif === "bendahara") ||
       (roleAktif === "admin" && tabKasAktif === "admin");
 
@@ -501,12 +505,145 @@ function renderSeluruhTampilan() {
       idTabel: "tabel-transaksi",
       filterTipe: filterSingle,
       kataCari: cariSingle,
-      bolehHapus
+      bolehKelola
     });
   }
 
   if (window.lucide) lucide.createIcons();
 }
+
+// ==========================================
+// EDIT TRANSAKSI (MODAL & UPDATE SUPABASE)
+// ==========================================
+function setEditTipeUI(tipeDipilih) {
+  document.getElementById("edit-tipe").value = tipeDipilih;
+  document.querySelectorAll(".edit-tipe-btn").forEach((b) => {
+    const isSelected = b.dataset.editTipe === tipeDipilih;
+    if (isSelected && tipeDipilih === "masuk") {
+      b.className = "edit-tipe-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-700 transition";
+    } else if (isSelected && tipeDipilih === "keluar") {
+      b.className = "edit-tipe-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold border-2 border-rose-600 bg-rose-50 text-rose-700 transition";
+    } else {
+      b.className = "edit-tipe-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition";
+    }
+  });
+}
+
+document.querySelectorAll(".edit-tipe-btn").forEach((btn) => {
+  btn.addEventListener("click", () => setEditTipeUI(btn.dataset.editTipe));
+});
+
+window.bukaModalEdit = function (id, sumberKas) {
+  const diizinkan =
+    (roleAktif === "bendahara" && sumberKas === "bendahara") ||
+    (roleAktif === "admin" && sumberKas === "admin");
+  if (!diizinkan) return;
+
+  const item = semuaTransaksi.find((t) => t.id === id);
+  if (!item) return;
+
+  document.getElementById("edit-id").value = item.id;
+  document.getElementById("edit-sumber-kas").value = sumberKas;
+  document.getElementById("edit-tanggal").value = item.tanggal;
+  document.getElementById("edit-nominal").value = item.nominal;
+  document.getElementById("edit-keterangan").value = item.keterangan;
+  document.getElementById("edit-nota-baru").value = "";
+
+  setEditTipeUI(item.tipe);
+
+  notaLamaUrl = item.nota_url || null;
+  hapusNotaLama = false;
+
+  const notaLamaBox = document.getElementById("edit-nota-lama-box");
+  const notaLamaLink = document.getElementById("edit-nota-lama-link");
+  if (notaLamaUrl) {
+    notaLamaLink.href = notaLamaUrl;
+    notaLamaBox.classList.remove("hidden");
+  } else {
+    notaLamaBox.classList.add("hidden");
+  }
+
+  document.getElementById("modal-edit").classList.remove("hidden");
+  if (window.lucide) lucide.createIcons();
+};
+
+document.getElementById("btn-hapus-nota-lama").addEventListener("click", () => {
+  hapusNotaLama = true;
+  document.getElementById("edit-nota-lama-box").classList.add("hidden");
+  tampilkanToast("Nota lama ditandai untuk dihapus saat disimpan.");
+});
+
+function tutupModalEdit() {
+  document.getElementById("modal-edit").classList.add("hidden");
+}
+
+document.getElementById("tutup-modal-edit").addEventListener("click", tutupModalEdit);
+document.getElementById("batal-modal-edit").addEventListener("click", tutupModalEdit);
+
+document.getElementById("form-edit-transaksi").addEventListener("submit", async function (e) {
+  e.preventDefault();
+
+  const id = Number(document.getElementById("edit-id").value);
+  const sumberKas = document.getElementById("edit-sumber-kas").value;
+  const tanggal = document.getElementById("edit-tanggal").value;
+  const tipe = document.getElementById("edit-tipe").value;
+  const nominal = parseInt(document.getElementById("edit-nominal").value, 10);
+  const keterangan = document.getElementById("edit-keterangan").value.trim();
+  const fileBaruInput = document.getElementById("edit-nota-baru");
+
+  const btnSubmit = this.querySelector('button[type="submit"]');
+  const teksAsli = btnSubmit.innerHTML;
+  btnSubmit.disabled = true;
+  btnSubmit.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Menyimpan...</span>`;
+  if (window.lucide) lucide.createIcons();
+
+  try {
+    let finalNotaUrl = hapusNotaLama ? null : notaLamaUrl;
+
+    // Jika pengguna memilih file nota baru, unggah ke Storage
+    if (fileBaruInput.files.length > 0) {
+      const file = fileBaruInput.files[0];
+      const namaBersih = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
+      const pathFile = `${sumberKas}_${Date.now()}_${namaBersih}`;
+
+      const { error: uploadError } = await supabaseClient.storage
+        .from("bukti-nota")
+        .upload(pathFile, file);
+
+      if (uploadError) throw new Error("Gagal mengunggah nota baru: " + uploadError.message);
+
+      const { data: urlData } = supabaseClient.storage
+        .from("bukti-nota")
+        .getPublicUrl(pathFile);
+
+      finalNotaUrl = urlData.publicUrl;
+    }
+
+    const { error: updateError } = await supabaseClient
+      .from("transaksi")
+      .update({
+        tanggal,
+        tipe,
+        nominal,
+        keterangan,
+        nota_url: finalNotaUrl
+      })
+      .eq("id", id);
+
+    if (updateError) throw new Error("Gagal memperbarui data: " + updateError.message);
+
+    tutupModalEdit();
+    tampilkanToast("Perubahan transaksi berhasil disimpan!");
+    await muatDataTransaksi();
+  } catch (err) {
+    console.error(err);
+    tampilkanToast(err.message, true);
+  } finally {
+    btnSubmit.disabled = false;
+    btnSubmit.innerHTML = teksAsli;
+    if (window.lucide) lucide.createIcons();
+  }
+});
 
 // ==========================================
 // HAPUS & TAMBAH TRANSAKSI
@@ -533,7 +670,6 @@ window.hapusTransaksi = async function (id, sumberKas) {
   await muatDataTransaksi();
 };
 
-// Pilihan Tipe Transaksi
 document.querySelectorAll(".tipe-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     const tipeDipilih = btn.dataset.tipe;
@@ -607,7 +743,7 @@ document.getElementById("modal-nota").addEventListener("click", (e) => {
   if (e.target.id === "modal-nota") document.getElementById("modal-nota").classList.add("hidden");
 });
 
-// Simpan Transaksi Baru (Otomatis masuk ke buku kas sesuai role)
+// Simpan Transaksi Baru
 document.getElementById("form-transaksi").addEventListener("submit", async function (e) {
   e.preventDefault();
   if (roleAktif === "viewer") return;

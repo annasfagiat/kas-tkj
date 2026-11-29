@@ -18,12 +18,16 @@ let roleAktif = "viewer";
 let tabKasAktif = "bendahara";
 let filterSingle = "semua";
 let cariSingle = "";
+let bulanSingle = "semua";
+let tahunSingle = "semua";
 
 // State untuk Dual View (Viewer)
 let filterVBendahara = "semua";
 let cariVBendahara = "";
 let filterVAdmin = "semua";
 let cariVAdmin = "";
+let bulanViewer = "semua";
+let tahunViewer = "semua";
 
 // State untuk Modal Edit
 let notaLamaUrl = null;
@@ -33,6 +37,13 @@ const LABEL_ROLE = {
   admin: "Administrator",
   bendahara: "Bendahara",
   viewer: "Pengguna Biasa (View Only)"
+};
+
+const NAMA_BULAN = {
+  "01": "Januari", "02": "Februari", "03": "Maret",
+  "04": "April", "05": "Mei", "06": "Juni",
+  "07": "Juli", "08": "Agustus", "09": "September",
+  "10": "Oktober", "11": "November", "12": "Desember"
 };
 
 const escapeHtml = (str) => {
@@ -63,6 +74,13 @@ const formatUkuranFile = (bytes) => {
   return (bytes / 1048576).toFixed(1) + " MB";
 };
 
+function getLabelPeriode(bulan, tahun) {
+  if (bulan === "semua" && tahun === "semua") return "Semua Waktu";
+  if (bulan !== "semua" && tahun === "semua") return `Bulan ${NAMA_BULAN[bulan]} (Semua Tahun)`;
+  if (bulan === "semua" && tahun !== "semua") return `Tahun ${tahun}`;
+  return `${NAMA_BULAN[bulan]} ${tahun}`;
+}
+
 function tampilkanToast(pesan, isError = false) {
   const toast = document.getElementById("toast");
   const pesanEl = document.getElementById("toast-pesan");
@@ -90,6 +108,36 @@ function tampilkanToast(pesan, isError = false) {
   setTimeout(() => {
     toast.classList.add("translate-y-20", "opacity-0");
   }, 3500);
+}
+
+// ==========================================
+// ISI OPSI TAHUN SECARA OTOMATIS
+// ==========================================
+function perbaruiOpsiTahun() {
+  const tahunSet = new Set([String(new Date().getFullYear())]);
+  semuaTransaksi.forEach((item) => {
+    if (item.tanggal && item.tanggal.length >= 4) {
+      tahunSet.add(item.tanggal.substring(0, 4));
+    }
+  });
+
+  const daftarTahun = Array.from(tahunSet).sort((a, b) => b.localeCompare(a));
+
+  ["filter-tahun-single", "filter-tahun-viewer"].forEach((selectId) => {
+    const el = document.getElementById(selectId);
+    if (!el) return;
+    const nilaiSebelumnya = el.value;
+    el.innerHTML = `<option value="semua">Semua Tahun</option>`;
+    daftarTahun.forEach((thn) => {
+      const opt = document.createElement("option");
+      opt.value = thn;
+      opt.textContent = thn;
+      el.appendChild(opt);
+    });
+    if (nilaiSebelumnya === "semua" || daftarTahun.includes(nilaiSebelumnya)) {
+      el.value = nilaiSebelumnya;
+    }
+  });
 }
 
 // ==========================================
@@ -353,7 +401,7 @@ window.ubahRolePengguna = async function (targetId, roleBaru) {
 };
 
 // ==========================================
-// AMBIL & RENDER DATA TRANSAKSI
+// AMBIL, FILTER & RENDER DATA TRANSAKSI
 // ==========================================
 async function muatDataTransaksi() {
   try {
@@ -365,6 +413,7 @@ async function muatDataTransaksi() {
     if (error) throw error;
 
     semuaTransaksi = (data || []).sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+    perbaruiOpsiTahun();
     renderSeluruhTampilan();
   } catch (err) {
     console.error("Detail error muat data:", err);
@@ -372,13 +421,35 @@ async function muatDataTransaksi() {
   }
 }
 
-function renderBlokKas({ sumberKas, idSaldo, idMasuk, idKeluar, idTabel, filterTipe, kataCari, bolehKelola }) {
-  const dataBuku = semuaTransaksi.filter((item) => (item.sumber_kas || "bendahara") === sumberKas);
+function ambilDataTersaring({ sumberKas, filterBulan, filterTahun, filterTipe, kataCari }) {
+  return semuaTransaksi.filter((item) => {
+    const cocokBuku = (item.sumber_kas || "bendahara") === sumberKas;
+    if (!cocokBuku) return false;
+
+    const [thn, bln] = (item.tanggal || "").split("-");
+    const cocokBulan = filterBulan === "semua" || bln === filterBulan;
+    const cocokTahun = filterTahun === "semua" || thn === filterTahun;
+    const cocokTipe = filterTipe === "semua" || item.tipe === filterTipe;
+    const cocokKata = item.keterangan.toLowerCase().includes(kataCari.toLowerCase());
+
+    return cocokBulan && cocokTahun && cocokTipe && cocokKata;
+  });
+}
+
+function renderBlokKas({ sumberKas, idSaldo, idMasuk, idKeluar, idPeriode, idTabel, filterBulan, filterTahun, filterTipe, kataCari, bolehKelola }) {
+  // Data periode (untuk perhitungan 3 kartu ringkasan)
+  const dataPeriode = ambilDataTersaring({
+    sumberKas,
+    filterBulan,
+    filterTahun,
+    filterTipe: "semua",
+    kataCari: ""
+  });
 
   let totalMasuk = 0;
   let totalKeluar = 0;
 
-  dataBuku.forEach((item) => {
+  dataPeriode.forEach((item) => {
     if (item.tipe === "masuk") totalMasuk += Number(item.nominal);
     else totalKeluar += Number(item.nominal);
   });
@@ -386,15 +457,15 @@ function renderBlokKas({ sumberKas, idSaldo, idMasuk, idKeluar, idTabel, filterT
   document.getElementById(idMasuk).textContent = formatRupiah(totalMasuk);
   document.getElementById(idKeluar).textContent = formatRupiah(totalKeluar);
   document.getElementById(idSaldo).textContent = formatRupiah(totalMasuk - totalKeluar);
+  if (idPeriode) {
+    document.getElementById(idPeriode).textContent = `Periode: ${getLabelPeriode(filterBulan, filterTahun)}`;
+  }
+
+  // Data tabel (ditambah filter tipe & kata kunci pencarian)
+  const tersaring = ambilDataTersaring({ sumberKas, filterBulan, filterTahun, filterTipe, kataCari });
 
   const tabelBody = document.getElementById(idTabel);
   tabelBody.innerHTML = "";
-
-  const tersaring = dataBuku.filter((item) => {
-    const cocokTipe = filterTipe === "semua" || item.tipe === filterTipe;
-    const cocokKata = item.keterangan.toLowerCase().includes(kataCari.toLowerCase());
-    return cocokTipe && cocokKata;
-  });
 
   if (tersaring.length === 0) {
     tabelBody.innerHTML = `
@@ -402,7 +473,7 @@ function renderBlokKas({ sumberKas, idSaldo, idMasuk, idKeluar, idTabel, filterT
         <td colspan="4" class="py-10 px-4 text-center text-slate-400">
           <div class="flex flex-col items-center gap-1.5">
             <i data-lucide="inbox" class="w-7 h-7 text-slate-300"></i>
-            <p class="text-xs font-semibold text-slate-600">Belum ada catatan transaksi</p>
+            <p class="text-xs font-semibold text-slate-600">Tidak ada catatan transaksi pada filter ini</p>
           </div>
         </td>
       </tr>
@@ -476,7 +547,10 @@ function renderSeluruhTampilan() {
       idSaldo: "v-bendahara-saldo",
       idMasuk: "v-bendahara-masuk",
       idKeluar: "v-bendahara-keluar",
+      idPeriode: "v-bendahara-periode",
       idTabel: "tabel-v-bendahara",
+      filterBulan: bulanViewer,
+      filterTahun: tahunViewer,
       filterTipe: filterVBendahara,
       kataCari: cariVBendahara,
       bolehKelola: false
@@ -487,7 +561,10 @@ function renderSeluruhTampilan() {
       idSaldo: "v-admin-saldo",
       idMasuk: "v-admin-masuk",
       idKeluar: "v-admin-keluar",
+      idPeriode: "v-admin-periode",
       idTabel: "tabel-v-admin",
+      filterBulan: bulanViewer,
+      filterTahun: tahunViewer,
       filterTipe: filterVAdmin,
       kataCari: cariVAdmin,
       bolehKelola: false
@@ -502,7 +579,10 @@ function renderSeluruhTampilan() {
       idSaldo: "single-total-saldo",
       idMasuk: "single-total-masuk",
       idKeluar: "single-total-keluar",
+      idPeriode: "single-periode-info",
       idTabel: "tabel-transaksi",
+      filterBulan: bulanSingle,
+      filterTahun: tahunSingle,
       filterTipe: filterSingle,
       kataCari: cariSingle,
       bolehKelola
@@ -511,6 +591,207 @@ function renderSeluruhTampilan() {
 
   if (window.lucide) lucide.createIcons();
 }
+
+// ==========================================
+// EKSPOR LAPORAN KE EXCEL (.XLSX) & PDF (.PDF)
+// ==========================================
+function ambilParameterLaporan(sumberKas) {
+  if (roleAktif === "viewer") {
+    return {
+      sumberKas,
+      filterBulan: bulanViewer,
+      filterTahun: tahunViewer,
+      filterTipe: sumberKas === "bendahara" ? filterVBendahara : filterVAdmin,
+      kataCari: sumberKas === "bendahara" ? cariVBendahara : cariVAdmin
+    };
+  }
+  return {
+    sumberKas: tabKasAktif,
+    filterBulan: bulanSingle,
+    filterTahun: tahunSingle,
+    filterTipe: filterSingle,
+    kataCari: cariSingle
+  };
+}
+
+function eksporKeExcel(sumberKasTarget) {
+  const params = ambilParameterLaporan(sumberKasTarget);
+  const dataEkspor = ambilDataTersaring(params);
+
+  if (dataEkspor.length === 0) {
+    tampilkanToast("Tidak ada data transaksi untuk diekspor.", true);
+    return;
+  }
+
+  let totalMasuk = 0;
+  let totalKeluar = 0;
+
+  const barisExcel = dataEkspor.map((item, index) => {
+    const nom = Number(item.nominal);
+    if (item.tipe === "masuk") totalMasuk += nom;
+    else totalKeluar += nom;
+
+    return {
+      "No": index + 1,
+      "Tanggal": item.tanggal,
+      "Keterangan": item.keterangan,
+      "Tipe": item.tipe === "masuk" ? "Pemasukan" : "Pengeluaran",
+      "Pemasukan (Rp)": item.tipe === "masuk" ? nom : 0,
+      "Pengeluaran (Rp)": item.tipe === "keluar" ? nom : 0,
+      "Bukti Nota": item.nota_url || "-"
+    };
+  });
+
+  // Baris ringkasan di bawah tabel
+  barisExcel.push({});
+  barisExcel.push({
+    "No": "",
+    "Tanggal": "",
+    "Keterangan": "TOTAL KESELURUHAN",
+    "Tipe": "",
+    "Pemasukan (Rp)": totalMasuk,
+    "Pengeluaran (Rp)": totalKeluar,
+    "Bukti Nota": `Saldo Akhir: ${formatRupiah(totalMasuk - totalKeluar)}`
+  });
+
+  const worksheet = XLSX.utils.json_to_sheet(barisExcel);
+  worksheet["!cols"] = [
+    { wch: 5 },  // No
+    { wch: 14 }, // Tanggal
+    { wch: 42 }, // Keterangan
+    { wch: 14 }, // Tipe
+    { wch: 18 }, // Pemasukan
+    { wch: 18 }, // Pengeluaran
+    { wch: 35 }  // Bukti Nota
+  ];
+
+  const workbook = XLSX.utils.book_new();
+  const namaBuku = params.sumberKas === "admin" ? "Kas_Admin" : "Kas_Bendahara";
+  XLSX.utils.book_append_sheet(workbook, worksheet, namaBuku);
+
+  const labelPeriode = getLabelPeriode(params.filterBulan, params.filterTahun).replace(/\s+/g, "_");
+  XLSX.writeFile(workbook, `Laporan_${namaBuku}_${labelPeriode}.xlsx`);
+  tampilkanToast("Laporan Excel (.xlsx) berhasil diunduh!");
+}
+
+function eksporKePDF(sumberKasTarget) {
+  const params = ambilParameterLaporan(sumberKasTarget);
+  const dataEkspor = ambilDataTersaring(params);
+
+  if (dataEkspor.length === 0) {
+    tampilkanToast("Tidak ada data transaksi untuk diekspor.", true);
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  const namaBuku = params.sumberKas === "admin" ? "Kas Admin" : "Kas Bendahara";
+  const labelPeriode = getLabelPeriode(params.filterBulan, params.filterTahun);
+  const tanggalCetak = new Date().toLocaleDateString("id-ID", {
+    day: "numeric", month: "long", year: "numeric"
+  });
+
+  let totalMasuk = 0;
+  let totalKeluar = 0;
+
+  const rows = dataEkspor.map((item, idx) => {
+    const nom = Number(item.nominal);
+    if (item.tipe === "masuk") totalMasuk += nom;
+    else totalKeluar += nom;
+
+    return [
+      idx + 1,
+      formatTanggalIndo(item.tanggal),
+      item.keterangan,
+      item.tipe === "masuk" ? "Masuk" : "Keluar",
+      (item.tipe === "masuk" ? "+ " : "- ") + formatRupiah(nom)
+    ];
+  });
+
+  const saldoAkhir = totalMasuk - totalKeluar;
+
+  // Kop Laporan
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(14);
+  doc.setTextColor(30, 58, 138); // Biru tua
+  doc.text("LAPORAN ARUS KEUANGAN JURUSAN TKJ", 14, 18);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`Buku Kas : ${namaBuku}`, 14, 25);
+  doc.text(`Periode   : ${labelPeriode}`, 14, 30);
+  doc.text(`Dicetak   : ${tanggalCetak}`, 14, 35);
+
+  // Kotak Ringkasan Saldo
+  doc.setFillColor(241, 245, 249);
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(14, 40, 182, 16, 2, 2, "FD");
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(22, 101, 52);
+  doc.text(`Pemasukan: ${formatRupiah(totalMasuk)}`, 18, 49);
+
+  doc.setTextColor(159, 18, 57);
+  doc.text(`Pengeluaran: ${formatRupiah(totalKeluar)}`, 78, 49);
+
+  doc.setTextColor(30, 58, 138);
+  doc.text(`Saldo Akhir: ${formatRupiah(saldoAkhir)}`, 140, 49);
+
+  // Tabel Transaksi
+  doc.autoTable({
+    startY: 61,
+    head: [["No", "Tanggal", "Keterangan", "Tipe", "Nominal"]],
+    body: rows,
+    theme: "grid",
+    headStyles: {
+      fillColor: [29, 78, 216],
+      textColor: 255,
+      fontStyle: "bold",
+      fontSize: 9
+    },
+    bodyStyles: {
+      fontSize: 8.5,
+      textColor: [30, 41, 59]
+    },
+    columnStyles: {
+      0: { halign: "center", cellWidth: 12 },
+      1: { cellWidth: 28 },
+      2: { cellWidth: "auto" },
+      3: { halign: "center", cellWidth: 20 },
+      4: { halign: "right", cellWidth: 36, fontStyle: "bold" }
+    }
+  });
+
+  // Kolom Tanda Tangan LPJ di bagian bawah
+  let finalY = doc.lastAutoTable.finalY + 14;
+  if (finalY > 250) {
+    doc.addPage();
+    finalY = 20;
+  }
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.5);
+  doc.setTextColor(51, 65, 85);
+  doc.text("Mengetahui,", 140, finalY);
+  doc.text(`Penanggung Jawab ${namaBuku}`, 140, finalY + 5);
+  doc.text("( ........................................ )", 140, finalY + 26);
+
+  const filePeriode = labelPeriode.replace(/\s+/g, "_");
+  const fileBuku = namaBuku.replace(/\s+/g, "_");
+  doc.save(`Laporan_${fileBuku}_${filePeriode}.pdf`);
+  tampilkanToast("Laporan PDF (.pdf) berhasil diunduh!");
+}
+
+// Event Listener Tombol Ekspor
+document.getElementById("btn-export-excel-single").addEventListener("click", () => eksporKeExcel(tabKasAktif));
+document.getElementById("btn-export-pdf-single").addEventListener("click", () => eksporKePDF(tabKasAktif));
+document.getElementById("btn-export-excel-v-bendahara").addEventListener("click", () => eksporKeExcel("bendahara"));
+document.getElementById("btn-export-pdf-v-bendahara").addEventListener("click", () => eksporKePDF("bendahara"));
+document.getElementById("btn-export-excel-v-admin").addEventListener("click", () => eksporKeExcel("admin"));
+document.getElementById("btn-export-pdf-v-admin").addEventListener("click", () => eksporKePDF("admin"));
 
 // ==========================================
 // EDIT TRANSAKSI (MODAL & UPDATE SUPABASE)
@@ -600,7 +881,6 @@ document.getElementById("form-edit-transaksi").addEventListener("submit", async 
   try {
     let finalNotaUrl = hapusNotaLama ? null : notaLamaUrl;
 
-    // Jika pengguna memilih file nota baru, unggah ke Storage
     if (fileBaruInput.files.length > 0) {
       const file = fileBaruInput.files[0];
       const namaBersih = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
@@ -812,13 +1092,36 @@ document.getElementById("form-transaksi").addEventListener("submit", async funct
   }
 });
 
-// Filter & Pencarian Single View
+// ==========================================
+// EVENT LISTENER FILTER & PENCARIAN
+// ==========================================
+// Filter Bulan & Tahun (Single View)
+document.getElementById("filter-bulan-single").addEventListener("change", (e) => {
+  bulanSingle = e.target.value;
+  renderSeluruhTampilan();
+});
+document.getElementById("filter-tahun-single").addEventListener("change", (e) => {
+  tahunSingle = e.target.value;
+  renderSeluruhTampilan();
+});
+
+// Filter Bulan & Tahun (Viewer)
+document.getElementById("filter-bulan-viewer").addEventListener("change", (e) => {
+  bulanViewer = e.target.value;
+  renderSeluruhTampilan();
+});
+document.getElementById("filter-tahun-viewer").addEventListener("change", (e) => {
+  tahunViewer = e.target.value;
+  renderSeluruhTampilan();
+});
+
+// Filter Tipe & Pencarian Single View
 document.querySelectorAll(".filter-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".filter-btn").forEach((b) => {
-      b.className = "filter-btn bg-slate-50 text-slate-700 border border-slate-200 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 px-3 py-1 rounded-lg transition";
+      b.className = "filter-btn bg-slate-50 text-slate-700 border border-slate-200 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 px-2.5 py-0.5 rounded-lg transition";
     });
-    btn.className = "filter-btn bg-blue-600 text-white border border-blue-700 px-3 py-1 rounded-lg transition";
+    btn.className = "filter-btn bg-blue-600 text-white border border-blue-700 px-2.5 py-0.5 rounded-lg transition";
     filterSingle = btn.dataset.filter;
     renderSeluruhTampilan();
   });

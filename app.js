@@ -37,7 +37,7 @@ let hapusNotaLama = false;
 const LABEL_ROLE = {
   admin: "Administrator",
   bendahara: "Bendahara",
-  viewer: "Pengguna Biasa (View Only)"
+  viewer: "Guru TKJ"
 };
 
 const NAMA_BULAN = {
@@ -112,6 +112,62 @@ function tampilkanToast(pesan, isError = false) {
     toast.classList.add("translate-y-20", "opacity-0");
   }, 3500);
 }
+
+// ==========================================
+// NAVIGASI TAB PORTAL (TRANSAKSI VS GRAFIK)
+// ==========================================
+function setPortalTabSingle(tabDipilih) {
+  const btnTransaksi = document.getElementById("portal-tab-transaksi");
+  const btnGrafik = document.getElementById("portal-tab-grafik");
+  const panelTransaksi = document.getElementById("portal-panel-transaksi");
+  const panelGrafik = document.getElementById("portal-panel-grafik");
+
+  if (tabDipilih === "transaksi") {
+    btnTransaksi.className = "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition";
+    btnGrafik.className = "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition";
+    panelTransaksi.classList.remove("hidden");
+    panelGrafik.classList.add("hidden");
+  } else {
+    btnGrafik.className = "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition";
+    btnTransaksi.className = "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition";
+    panelTransaksi.classList.add("hidden");
+    panelGrafik.classList.remove("hidden");
+    if (chartInstances["chart-single"]) {
+      chartInstances["chart-single"].resize();
+    }
+  }
+}
+
+document.getElementById("portal-tab-transaksi").addEventListener("click", () => setPortalTabSingle("transaksi"));
+document.getElementById("portal-tab-grafik").addEventListener("click", () => setPortalTabSingle("grafik"));
+
+function aturTabViewerBlok(prefix, mode) {
+  const btnTabel = document.getElementById(`${prefix}-tab-tabel`);
+  const btnGrafik = document.getElementById(`${prefix}-tab-grafik`);
+  const panelTabel = document.getElementById(`${prefix}-panel-tabel`);
+  const panelGrafik = document.getElementById(`${prefix}-panel-grafik`);
+  const chartKey = `chart-${prefix}`;
+
+  if (mode === "tabel") {
+    btnTabel.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition";
+    btnGrafik.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition";
+    panelTabel.classList.remove("hidden");
+    panelGrafik.classList.add("hidden");
+  } else {
+    btnGrafik.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition";
+    btnTabel.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition";
+    panelTabel.classList.add("hidden");
+    panelGrafik.classList.remove("hidden");
+    if (chartInstances[chartKey]) {
+      chartInstances[chartKey].resize();
+    }
+  }
+}
+
+document.getElementById("v-bendahara-tab-tabel").addEventListener("click", () => aturTabViewerBlok("v-bendahara", "tabel"));
+document.getElementById("v-bendahara-tab-grafik").addEventListener("click", () => aturTabViewerBlok("v-bendahara", "grafik"));
+document.getElementById("v-admin-tab-tabel").addEventListener("click", () => aturTabViewerBlok("v-admin", "tabel"));
+document.getElementById("v-admin-tab-grafik").addEventListener("click", () => aturTabViewerBlok("v-admin", "grafik"));
 
 // ==========================================
 // ISI OPSI TAHUN SECARA OTOMATIS
@@ -215,8 +271,8 @@ function renderGrafikBulanan({ canvasId, subjudulId, sumberKas, filterBulan, fil
           backgroundColor: warnaMasuk,
           borderColor: "rgb(5, 150, 105)",
           borderWidth: 1,
-          borderRadius: 6,
-          maxBarThickness: 24
+          borderRadius: 8,
+          maxBarThickness: 26
         },
         {
           label: "Pengeluaran",
@@ -224,8 +280,8 @@ function renderGrafikBulanan({ canvasId, subjudulId, sumberKas, filterBulan, fil
           backgroundColor: warnaKeluar,
           borderColor: "rgb(225, 29, 72)",
           borderWidth: 1,
-          borderRadius: 6,
-          maxBarThickness: 24
+          borderRadius: 8,
+          maxBarThickness: 26
         }
       ]
     },
@@ -254,7 +310,7 @@ function renderGrafikBulanan({ canvasId, subjudulId, sumberKas, filterBulan, fil
         tooltip: {
           backgroundColor: "rgb(15, 23, 42)",
           padding: 10,
-          cornerRadius: 10,
+          cornerRadius: 12,
           titleFont: {
             family: "'Plus Jakarta Sans', sans-serif",
             size: 12,
@@ -306,16 +362,6 @@ function renderGrafikBulanan({ canvasId, subjudulId, sumberKas, filterBulan, fil
     }
   });
 }
-
-// Tombol lipat/buka grafik di Single View
-document.getElementById("toggle-chart-single").addEventListener("click", function () {
-  const wrap = document.getElementById("wrap-chart-single");
-  const tersembunyi = wrap.classList.toggle("hidden");
-  this.innerHTML = tersembunyi
-    ? `<i data-lucide="chevron-down" class="w-3.5 h-3.5"></i><span>Tampilkan</span>`
-    : `<i data-lucide="chevron-up" class="w-3.5 h-3.5"></i><span>Sembunyikan</span>`;
-  if (window.lucide) lucide.createIcons();
-});
 
 // ==========================================
 // PENGATURAN TAMPILAN PER ROLE
@@ -391,12 +437,12 @@ function aturTabAdmin(tabDipilih) {
   const btnBendahara = document.getElementById("tab-bendahara-kas");
 
   if (tabDipilih === "admin") {
-    btnAdmin.className = "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-400 shadow-sm transition";
-    btnBendahara.className = "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-blue-200 hover:text-white hover:bg-white/10 transition";
+    btnAdmin.className = "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition";
+    btnBendahara.className = "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition";
     aturModeSingleKas("admin", true);
   } else {
-    btnBendahara.className = "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-400 shadow-sm transition";
-    btnAdmin.className = "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-blue-200 hover:text-white hover:bg-white/10 transition";
+    btnBendahara.className = "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition";
+    btnAdmin.className = "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition";
     aturModeSingleKas("bendahara", false);
   }
 
@@ -409,9 +455,9 @@ document.getElementById("tab-bendahara-kas").addEventListener("click", () => atu
 document.querySelectorAll(".viewer-view-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".viewer-view-btn").forEach((b) => {
-      b.className = "viewer-view-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-blue-200 hover:text-white transition";
+      b.className = "viewer-view-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition";
     });
-    btn.className = "viewer-view-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-400 transition";
+    btn.className = "viewer-view-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition";
 
     const mode = btn.dataset.view;
     const secBendahara = document.getElementById("section-viewer-bendahara");
@@ -553,10 +599,10 @@ async function muatDaftarPengguna() {
         <p class="text-[11px] text-slate-500">${escapeHtml(u.email)}</p>
       </td>
       <td class="py-2.5 px-3">
-        <select onchange="ubahRolePengguna('${u.id}', this.value)" ${isDiriSendiri ? "disabled" : ""} class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
+        <select onchange="ubahRolePengguna('${u.id}', this.value)" ${isDiriSendiri ? "disabled" : ""} class="w-full bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
           <option value="admin" ${u.role === "admin" ? "selected" : ""}>Administrator</option>
           <option value="bendahara" ${u.role === "bendahara" ? "selected" : ""}>Bendahara</option>
-          <option value="viewer" ${u.role === "viewer" ? "selected" : ""}>Pengguna Biasa (View Only)</option>
+          <option value="viewer" ${u.role === "viewer" ? "selected" : ""}>Guru TKJ</option>
         </select>
       </td>
     `;
@@ -660,33 +706,33 @@ function renderBlokKas({ sumberKas, idSaldo, idMasuk, idKeluar, idPeriode, idTab
 
   tersaring.forEach((item) => {
     const baris = document.createElement("tr");
-    baris.className = "hover:bg-blue-50/50 transition divide-x divide-slate-200";
+    baris.className = "hover:bg-indigo-50/40 transition divide-x divide-slate-200/70";
 
     const isMasuk = item.tipe === "masuk";
     const ikonTipe = isMasuk
-      ? `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-700 shrink-0"><i data-lucide="arrow-down-left" class="w-4 h-4"></i></span>`
-      : `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-rose-100 border border-rose-300 text-rose-700 shrink-0"><i data-lucide="arrow-up-right" class="w-4 h-4"></i></span>`;
+      ? `<span class="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 shrink-0"><i data-lucide="arrow-down-left" class="w-4 h-4"></i></span>`
+      : `<span class="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-rose-100 text-rose-700 shrink-0"><i data-lucide="arrow-up-right" class="w-4 h-4"></i></span>`;
 
     const nominalFormatted = isMasuk
       ? `<span class="font-bold text-emerald-700">+ ${formatRupiah(item.nominal)}</span>`
       : `<span class="font-bold text-rose-700">- ${formatRupiah(item.nominal)}</span>`;
 
-    let tombolNota = `<span class="inline-block text-xs text-slate-400 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">Tidak ada</span>`;
+    let tombolNota = `<span class="inline-block text-xs text-slate-400 bg-slate-100 px-2.5 py-1 rounded-xl">Tidak ada</span>`;
     if (item.nota_url) {
       const isPdf = item.nota_url.toLowerCase().endsWith(".pdf");
       if (isPdf) {
-        tombolNota = `<a href="${escapeHtml(item.nota_url)}" target="_blank" class="inline-flex items-center gap-1 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-300 px-3 py-1 rounded-lg transition"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF</a>`;
+        tombolNota = `<a href="${escapeHtml(item.nota_url)}" target="_blank" class="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1 rounded-xl transition"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF</a>`;
       } else {
-        tombolNota = `<button type="button" onclick="bukaModalNota('${escapeHtml(item.nota_url)}')" class="inline-flex items-center gap-1 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-300 px-3 py-1 rounded-lg transition"><i data-lucide="image" class="w-3.5 h-3.5"></i> Lihat Nota</button>`;
+        tombolNota = `<button type="button" onclick="bukaModalNota('${escapeHtml(item.nota_url)}')" class="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1 rounded-xl transition"><i data-lucide="image" class="w-3.5 h-3.5"></i> Lihat Nota</button>`;
       }
     }
 
     const tombolAksiKelola = bolehKelola
       ? `
-        <button type="button" onclick="bukaModalEdit(${item.id}, '${sumberKas}')" class="ml-1.5 inline-flex items-center justify-center p-1.5 text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg transition" title="Edit transaksi">
+        <button type="button" onclick="bukaModalEdit(${item.id}, '${sumberKas}')" class="ml-1.5 inline-flex items-center justify-center p-1.5 text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl transition" title="Edit transaksi">
           <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
         </button>
-        <button type="button" onclick="hapusTransaksi(${item.id}, '${sumberKas}')" class="ml-1 inline-flex items-center justify-center p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition" title="Hapus transaksi">
+        <button type="button" onclick="hapusTransaksi(${item.id}, '${sumberKas}')" class="ml-1 inline-flex items-center justify-center p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition" title="Hapus transaksi">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
         </button>
       `
@@ -914,7 +960,7 @@ function eksporKePDF(sumberKasTarget) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
   doc.setTextColor(30, 58, 138);
-  doc.text("LAPORAN ARUS KEUANGAN JURUSAN TKJ", 14, 18);
+  doc.text("LAPORAN ARUS KEUANGAN TKJ SAKTI", 14, 18);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
@@ -944,7 +990,7 @@ function eksporKePDF(sumberKasTarget) {
     body: rows,
     theme: "grid",
     headStyles: {
-      fillColor: [29, 78, 216],
+      fillColor: [67, 56, 202],
       textColor: 255,
       fontStyle: "bold",
       fontSize: 9
@@ -997,11 +1043,11 @@ function setEditTipeUI(tipeDipilih) {
   document.querySelectorAll(".edit-tipe-btn").forEach((b) => {
     const isSelected = b.dataset.editTipe === tipeDipilih;
     if (isSelected && tipeDipilih === "masuk") {
-      b.className = "edit-tipe-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-700 transition";
+      b.className = "edit-tipe-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-2xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-700 transition";
     } else if (isSelected && tipeDipilih === "keluar") {
-      b.className = "edit-tipe-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold border-2 border-rose-600 bg-rose-50 text-rose-700 transition";
+      b.className = "edit-tipe-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-2xl text-xs font-bold border-2 border-rose-600 bg-rose-50 text-rose-700 transition";
     } else {
-      b.className = "edit-tipe-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition";
+      b.className = "edit-tipe-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-2xl text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition";
     }
   });
 }
@@ -1152,13 +1198,13 @@ document.querySelectorAll(".tipe-btn").forEach((btn) => {
     document.getElementById("tipe").value = tipeDipilih;
 
     document.querySelectorAll(".tipe-btn").forEach((b) => {
-      b.className = "tipe-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition";
+      b.className = "tipe-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition";
     });
 
     if (tipeDipilih === "masuk") {
-      btn.className = "tipe-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-700 transition";
+      btn.className = "tipe-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-700 transition";
     } else {
-      btn.className = "tipe-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-rose-600 bg-rose-50 text-rose-700 transition";
+      btn.className = "tipe-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold border-2 border-rose-600 bg-rose-50 text-rose-700 transition";
     }
   });
 });
@@ -1188,14 +1234,14 @@ dropzoneNota.addEventListener("click", (e) => {
 fileInputNota.addEventListener("change", updateTampilanDropzone);
 dropzoneNota.addEventListener("dragover", (e) => {
   e.preventDefault();
-  dropzoneNota.classList.add("border-blue-600", "bg-blue-100/70");
+  dropzoneNota.classList.add("border-indigo-600", "bg-indigo-100/70");
 });
 dropzoneNota.addEventListener("dragleave", () => {
-  dropzoneNota.classList.remove("border-blue-600", "bg-blue-100/70");
+  dropzoneNota.classList.remove("border-indigo-600", "bg-indigo-100/70");
 });
 dropzoneNota.addEventListener("drop", (e) => {
   e.preventDefault();
-  dropzoneNota.classList.remove("border-blue-600", "bg-blue-100/70");
+  dropzoneNota.classList.remove("border-indigo-600", "bg-indigo-100/70");
   if (e.dataTransfer.files.length > 0) {
     fileInputNota.files = e.dataTransfer.files;
     updateTampilanDropzone();
@@ -1312,9 +1358,9 @@ document.getElementById("filter-tahun-viewer").addEventListener("change", (e) =>
 document.querySelectorAll(".filter-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".filter-btn").forEach((b) => {
-      b.className = "filter-btn bg-slate-50 text-slate-700 border border-slate-200 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 px-2.5 py-0.5 rounded-lg transition";
+      b.className = "filter-btn text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 px-2.5 py-0.5 rounded-lg transition";
     });
-    btn.className = "filter-btn bg-blue-600 text-white border border-blue-700 px-2.5 py-0.5 rounded-lg transition";
+    btn.className = "filter-btn bg-indigo-600 text-white px-2.5 py-0.5 rounded-lg transition";
     filterSingle = btn.dataset.filter;
     renderSeluruhTampilan();
   });
@@ -1327,9 +1373,9 @@ document.getElementById("cari-transaksi").addEventListener("input", (e) => {
 document.querySelectorAll(".filter-v-bendahara").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".filter-v-bendahara").forEach((b) => {
-      b.className = "filter-v-bendahara text-slate-700 hover:bg-blue-50 px-2.5 py-1 rounded-md transition";
+      b.className = "filter-v-bendahara text-slate-700 hover:bg-indigo-50 px-2.5 py-1 rounded-lg transition";
     });
-    btn.className = "filter-v-bendahara bg-blue-600 text-white px-2.5 py-1 rounded-md transition";
+    btn.className = "filter-v-bendahara bg-indigo-600 text-white px-2.5 py-1 rounded-lg transition";
     filterVBendahara = btn.dataset.filter;
     renderSeluruhTampilan();
   });
@@ -1342,9 +1388,9 @@ document.getElementById("cari-v-bendahara").addEventListener("input", (e) => {
 document.querySelectorAll(".filter-v-admin").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".filter-v-admin").forEach((b) => {
-      b.className = "filter-v-admin text-slate-700 hover:bg-blue-50 px-2.5 py-1 rounded-md transition";
+      b.className = "filter-v-admin text-slate-700 hover:bg-indigo-50 px-2.5 py-1 rounded-lg transition";
     });
-    btn.className = "filter-v-admin bg-blue-600 text-white px-2.5 py-1 rounded-md transition";
+    btn.className = "filter-v-admin bg-indigo-600 text-white px-2.5 py-1 rounded-lg transition";
     filterVAdmin = btn.dataset.filter;
     renderSeluruhTampilan();
   });

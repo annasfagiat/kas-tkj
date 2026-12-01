@@ -31,6 +31,9 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- Library Grafik Visual (Chart.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
 
@@ -234,6 +237,30 @@
             </div>
             <p id="single-total-keluar" class="text-2xl sm:text-3xl font-bold mt-3 tracking-tight">Rp 0</p>
             <p class="text-xs text-rose-100/90 mt-2">Akumulasi kas keluar sesuai periode</p>
+          </div>
+        </section>
+
+        <!-- Panel Grafik Visual Bulanan -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-300 overflow-hidden">
+          <div class="bg-gradient-to-r from-slate-50 via-blue-50/70 to-sky-50 px-6 py-4 border-b border-slate-300 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-xs">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h2 id="single-chart-judul" class="text-sm sm:text-base font-bold text-slate-900">Grafik Pemasukan vs Pengeluaran</h2>
+                <p id="single-chart-subjudul" class="text-xs text-slate-600">Perbandingan arus kas bulanan</p>
+              </div>
+            </div>
+            <button type="button" id="toggle-chart-single" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-semibold transition">
+              <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+              <span>Sembunyikan</span>
+            </button>
+          </div>
+          <div id="wrap-chart-single" class="p-5">
+            <div class="relative h-64 sm:h-72 w-full">
+              <canvas id="chart-single"></canvas>
+            </div>
           </div>
         </section>
 
@@ -469,6 +496,20 @@
               </div>
             </div>
 
+            <!-- Grafik Kas Bendahara (Viewer) -->
+            <div class="bg-white rounded-xl border border-slate-300 p-4">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="bar-chart-3" class="w-4 h-4 text-blue-600"></i>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Grafik Bulanan Kas Bendahara</h3>
+                </div>
+                <span id="v-bendahara-chart-subjudul" class="text-[11px] font-medium text-slate-500">Tahun ini</span>
+              </div>
+              <div class="relative h-56 w-full">
+                <canvas id="chart-v-bendahara"></canvas>
+              </div>
+            </div>
+
             <div class="bg-white rounded-xl border border-slate-300 overflow-hidden">
               <div class="bg-blue-50/80 px-4 py-3 border-b border-slate-300 flex flex-wrap items-center justify-between gap-3">
                 <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Riwayat Transaksi Bendahara</span>
@@ -540,6 +581,20 @@
               <div class="bg-gradient-to-br from-rose-600 to-red-700 text-white p-4 rounded-xl border border-rose-400/40 shadow-sm">
                 <p class="text-xs font-semibold text-rose-100">Pengeluaran Admin</p>
                 <p id="v-admin-keluar" class="text-xl sm:text-2xl font-bold mt-1">Rp 0</p>
+              </div>
+            </div>
+
+            <!-- Grafik Kas Admin (Viewer) -->
+            <div class="bg-white rounded-xl border border-slate-300 p-4">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="bar-chart-3" class="w-4 h-4 text-sky-600"></i>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Grafik Bulanan Kas Admin</h3>
+                </div>
+                <span id="v-admin-chart-subjudul" class="text-[11px] font-medium text-slate-500">Tahun ini</span>
+              </div>
+              <div class="relative h-56 w-full">
+                <canvas id="chart-v-admin"></canvas>
               </div>
             </div>
 

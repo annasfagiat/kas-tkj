@@ -13,6 +13,7 @@ const supabaseClient = window.supabase.createClient(
 let semuaTransaksi = [];
 let userAktif = null;
 let roleAktif = "viewer";
+const chartInstances = {};
 
 // State untuk Single View (Bendahara / Admin)
 let tabKasAktif = "bendahara";
@@ -45,6 +46,8 @@ const NAMA_BULAN = {
   "07": "Juli", "08": "Agustus", "09": "September",
   "10": "Oktober", "11": "November", "12": "Desember"
 };
+
+const LABEL_BULAN_SINGKAT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
 const escapeHtml = (str) => {
   if (!str) return "";
@@ -141,6 +144,180 @@ function perbaruiOpsiTahun() {
 }
 
 // ==========================================
+// GRAFIK VISUAL PEMASUKAN VS PENGELUARAN
+// ==========================================
+function renderGrafikBulanan({ canvasId, subjudulId, sumberKas, filterBulan, filterTahun }) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas || typeof Chart === "undefined") return;
+
+  let tahunGrafik = filterTahun;
+  if (tahunGrafik === "semua") {
+    const tahunTersedia = semuaTransaksi
+      .filter((t) => (t.sumber_kas || "bendahara") === sumberKas && t.tanggal)
+      .map((t) => t.tanggal.substring(0, 4))
+      .sort((a, b) => b.localeCompare(a));
+    tahunGrafik = tahunTersedia[0] || String(new Date().getFullYear());
+  }
+
+  const subjudulEl = document.getElementById(subjudulId);
+  if (subjudulEl) {
+    subjudulEl.textContent = `Perbandingan arus kas bulanan • Tahun ${tahunGrafik}`;
+  }
+
+  const dataMasuk = Array(12).fill(0);
+  const dataKeluar = Array(12).fill(0);
+
+  semuaTransaksi.forEach((item) => {
+    if ((item.sumber_kas || "bendahara") !== sumberKas) return;
+    if (!item.tanggal) return;
+    const [thn, bln] = item.tanggal.split("-");
+    if (thn !== tahunGrafik) return;
+
+    const idxBulan = parseInt(bln, 10) - 1;
+    if (idxBulan >= 0 && idxBulan < 12) {
+      if (item.tipe === "masuk") dataMasuk[idxBulan] += Number(item.nominal);
+      else dataKeluar[idxBulan] += Number(item.nominal);
+    }
+  });
+
+  const warnaMasuk = LABEL_BULAN_SINGKAT.map((_, idx) => {
+    const kodeBln = String(idx + 1).padStart(2, "0");
+    return filterBulan === "semua" || filterBulan === kodeBln
+      ? "rgba(16, 185, 129, 0.88)"
+      : "rgba(16, 185, 129, 0.22)";
+  });
+
+  const warnaKeluar = LABEL_BULAN_SINGKAT.map((_, idx) => {
+    const kodeBln = String(idx + 1).padStart(2, "0");
+    return filterBulan === "semua" || filterBulan === kodeBln
+      ? "rgba(244, 63, 94, 0.88)"
+      : "rgba(244, 63, 94, 0.22)";
+  });
+
+  if (chartInstances[canvasId]) {
+    const chart = chartInstances[canvasId];
+    chart.data.datasets[0].data = dataMasuk;
+    chart.data.datasets[0].backgroundColor = warnaMasuk;
+    chart.data.datasets[1].data = dataKeluar;
+    chart.data.datasets[1].backgroundColor = warnaKeluar;
+    chart.update();
+    return;
+  }
+
+  chartInstances[canvasId] = new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels: LABEL_BULAN_SINGKAT,
+      datasets: [
+        {
+          label: "Pemasukan",
+          data: dataMasuk,
+          backgroundColor: warnaMasuk,
+          borderColor: "rgb(5, 150, 105)",
+          borderWidth: 1,
+          borderRadius: 6,
+          maxBarThickness: 24
+        },
+        {
+          label: "Pengeluaran",
+          data: dataKeluar,
+          backgroundColor: warnaKeluar,
+          borderColor: "rgb(225, 29, 72)",
+          borderWidth: 1,
+          borderRadius: 6,
+          maxBarThickness: 24
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {
+        mode: "index",
+        intersect: false
+      },
+      plugins: {
+        legend: {
+          position: "top",
+          align: "end",
+          labels: {
+            usePointStyle: true,
+            pointStyle: "circle",
+            boxWidth: 8,
+            font: {
+              family: "'Plus Jakarta Sans', sans-serif",
+              size: 12,
+              weight: "600"
+            }
+          }
+        },
+        tooltip: {
+          backgroundColor: "rgb(15, 23, 42)",
+          padding: 10,
+          cornerRadius: 10,
+          titleFont: {
+            family: "'Plus Jakarta Sans', sans-serif",
+            size: 12,
+            weight: "700"
+          },
+          bodyFont: {
+            family: "'Plus Jakarta Sans', sans-serif",
+            size: 12
+          },
+          callbacks: {
+            label: function (ctx) {
+              return ` ${ctx.dataset.label}: ${formatRupiah(ctx.parsed.y)}`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            font: {
+              family: "'Plus Jakarta Sans', sans-serif",
+              size: 11,
+              weight: "600"
+            },
+            color: "#475569"
+          }
+        },
+        y: {
+          beginAtZero: true,
+          border: { display: false },
+          grid: {
+            color: "rgba(203, 213, 225, 0.5)"
+          },
+          ticks: {
+            font: {
+              family: "'Plus Jakarta Sans', sans-serif",
+              size: 11
+            },
+            color: "#64748b",
+            callback: function (value) {
+              if (value >= 1000000) return "Rp " + (value / 1000000).toFixed(1).replace(/\.0$/, "") + " Jt";
+              if (value >= 1000) return "Rp " + (value / 1000).toFixed(0) + " Rb";
+              return "Rp " + value;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+// Tombol lipat/buka grafik di Single View
+document.getElementById("toggle-chart-single").addEventListener("click", function () {
+  const wrap = document.getElementById("wrap-chart-single");
+  const tersembunyi = wrap.classList.toggle("hidden");
+  this.innerHTML = tersembunyi
+    ? `<i data-lucide="chevron-down" class="w-3.5 h-3.5"></i><span>Tampilkan</span>`
+    : `<i data-lucide="chevron-up" class="w-3.5 h-3.5"></i><span>Sembunyikan</span>`;
+  if (window.lucide) lucide.createIcons();
+});
+
+// ==========================================
 // PENGATURAN TAMPILAN PER ROLE
 // ==========================================
 function terapkanTampilanRole(namaUser, role) {
@@ -184,9 +361,11 @@ function aturModeSingleKas(sumberKas, bolehEdit) {
   const formSubtitle = document.getElementById("form-subtitle");
   const tabelJudul = document.getElementById("tabel-judul");
   const tabelSubjudul = document.getElementById("tabel-subjudul");
+  const chartJudul = document.getElementById("single-chart-judul");
 
   const namaBuku = sumberKas === "admin" ? "Kas Admin" : "Kas Bendahara";
   labelSaldo.textContent = `Total Saldo ${namaBuku}`;
+  chartJudul.textContent = `Grafik Pemasukan vs Pengeluaran (${namaBuku})`;
   tabelJudul.textContent = `Riwayat Arus ${namaBuku}`;
   tabelSubjudul.textContent = bolehEdit
     ? `Daftar transaksi yang dikelola pada ${namaBuku}`
@@ -437,7 +616,6 @@ function ambilDataTersaring({ sumberKas, filterBulan, filterTahun, filterTipe, k
 }
 
 function renderBlokKas({ sumberKas, idSaldo, idMasuk, idKeluar, idPeriode, idTabel, filterBulan, filterTahun, filterTipe, kataCari, bolehKelola }) {
-  // Data periode (untuk perhitungan 3 kartu ringkasan)
   const dataPeriode = ambilDataTersaring({
     sumberKas,
     filterBulan,
@@ -461,7 +639,6 @@ function renderBlokKas({ sumberKas, idSaldo, idMasuk, idKeluar, idPeriode, idTab
     document.getElementById(idPeriode).textContent = `Periode: ${getLabelPeriode(filterBulan, filterTahun)}`;
   }
 
-  // Data tabel (ditambah filter tipe & kata kunci pencarian)
   const tersaring = ambilDataTersaring({ sumberKas, filterBulan, filterTahun, filterTipe, kataCari });
 
   const tabelBody = document.getElementById(idTabel);
@@ -556,6 +733,14 @@ function renderSeluruhTampilan() {
       bolehKelola: false
     });
 
+    renderGrafikBulanan({
+      canvasId: "chart-v-bendahara",
+      subjudulId: "v-bendahara-chart-subjudul",
+      sumberKas: "bendahara",
+      filterBulan: bulanViewer,
+      filterTahun: tahunViewer
+    });
+
     renderBlokKas({
       sumberKas: "admin",
       idSaldo: "v-admin-saldo",
@@ -568,6 +753,14 @@ function renderSeluruhTampilan() {
       filterTipe: filterVAdmin,
       kataCari: cariVAdmin,
       bolehKelola: false
+    });
+
+    renderGrafikBulanan({
+      canvasId: "chart-v-admin",
+      subjudulId: "v-admin-chart-subjudul",
+      sumberKas: "admin",
+      filterBulan: bulanViewer,
+      filterTahun: tahunViewer
     });
   } else {
     const bolehKelola =
@@ -586,6 +779,14 @@ function renderSeluruhTampilan() {
       filterTipe: filterSingle,
       kataCari: cariSingle,
       bolehKelola
+    });
+
+    renderGrafikBulanan({
+      canvasId: "chart-single",
+      subjudulId: "single-chart-subjudul",
+      sumberKas: tabKasAktif,
+      filterBulan: bulanSingle,
+      filterTahun: tahunSingle
     });
   }
 
@@ -642,7 +843,6 @@ function eksporKeExcel(sumberKasTarget) {
     };
   });
 
-  // Baris ringkasan di bawah tabel
   barisExcel.push({});
   barisExcel.push({
     "No": "",
@@ -656,13 +856,13 @@ function eksporKeExcel(sumberKasTarget) {
 
   const worksheet = XLSX.utils.json_to_sheet(barisExcel);
   worksheet["!cols"] = [
-    { wch: 5 },  // No
-    { wch: 14 }, // Tanggal
-    { wch: 42 }, // Keterangan
-    { wch: 14 }, // Tipe
-    { wch: 18 }, // Pemasukan
-    { wch: 18 }, // Pengeluaran
-    { wch: 35 }  // Bukti Nota
+    { wch: 5 },
+    { wch: 14 },
+    { wch: 42 },
+    { wch: 14 },
+    { wch: 18 },
+    { wch: 18 },
+    { wch: 35 }
   ];
 
   const workbook = XLSX.utils.book_new();
@@ -711,10 +911,9 @@ function eksporKePDF(sumberKasTarget) {
 
   const saldoAkhir = totalMasuk - totalKeluar;
 
-  // Kop Laporan
   doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
-  doc.setTextColor(30, 58, 138); // Biru tua
+  doc.setTextColor(30, 58, 138);
   doc.text("LAPORAN ARUS KEUANGAN JURUSAN TKJ", 14, 18);
 
   doc.setFont("helvetica", "normal");
@@ -724,7 +923,6 @@ function eksporKePDF(sumberKasTarget) {
   doc.text(`Periode   : ${labelPeriode}`, 14, 30);
   doc.text(`Dicetak   : ${tanggalCetak}`, 14, 35);
 
-  // Kotak Ringkasan Saldo
   doc.setFillColor(241, 245, 249);
   doc.setDrawColor(203, 213, 225);
   doc.roundedRect(14, 40, 182, 16, 2, 2, "FD");
@@ -740,7 +938,6 @@ function eksporKePDF(sumberKasTarget) {
   doc.setTextColor(30, 58, 138);
   doc.text(`Saldo Akhir: ${formatRupiah(saldoAkhir)}`, 140, 49);
 
-  // Tabel Transaksi
   doc.autoTable({
     startY: 61,
     head: [["No", "Tanggal", "Keterangan", "Tipe", "Nominal"]],
@@ -765,7 +962,6 @@ function eksporKePDF(sumberKasTarget) {
     }
   });
 
-  // Kolom Tanda Tangan LPJ di bagian bawah
   let finalY = doc.lastAutoTable.finalY + 14;
   if (finalY > 250) {
     doc.addPage();
@@ -1095,7 +1291,6 @@ document.getElementById("form-transaksi").addEventListener("submit", async funct
 // ==========================================
 // EVENT LISTENER FILTER & PENCARIAN
 // ==========================================
-// Filter Bulan & Tahun (Single View)
 document.getElementById("filter-bulan-single").addEventListener("change", (e) => {
   bulanSingle = e.target.value;
   renderSeluruhTampilan();
@@ -1105,7 +1300,6 @@ document.getElementById("filter-tahun-single").addEventListener("change", (e) =>
   renderSeluruhTampilan();
 });
 
-// Filter Bulan & Tahun (Viewer)
 document.getElementById("filter-bulan-viewer").addEventListener("change", (e) => {
   bulanViewer = e.target.value;
   renderSeluruhTampilan();
@@ -1115,7 +1309,6 @@ document.getElementById("filter-tahun-viewer").addEventListener("change", (e) =>
   renderSeluruhTampilan();
 });
 
-// Filter Tipe & Pencarian Single View
 document.querySelectorAll(".filter-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".filter-btn").forEach((b) => {
@@ -1131,7 +1324,6 @@ document.getElementById("cari-transaksi").addEventListener("input", (e) => {
   renderSeluruhTampilan();
 });
 
-// Filter & Pencarian Viewer — Kas Bendahara
 document.querySelectorAll(".filter-v-bendahara").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".filter-v-bendahara").forEach((b) => {
@@ -1147,7 +1339,6 @@ document.getElementById("cari-v-bendahara").addEventListener("input", (e) => {
   renderSeluruhTampilan();
 });
 
-// Filter & Pencarian Viewer — Kas Admin
 document.querySelectorAll(".filter-v-admin").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".filter-v-admin").forEach((b) => {
